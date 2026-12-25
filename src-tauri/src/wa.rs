@@ -458,8 +458,18 @@ async fn run(app: AppHandle, state: Arc<AppState>) -> Result<(), Box<dyn std::er
                         };
                         if st > 0 {
                             let chat = state.db.canon_chat(&r.source.chat.to_string());
-                            for id in &r.message_ids {
-                                state.db.set_status(&chat, id.as_ref(), st);
+                            if chat.ends_with("@g.us") {
+                                // Grupta: tüm üyeler okumadan mavi tik olmaz.
+                                let sender = user_of(&r.source.sender.to_string()).to_string();
+                                let me = [user_of(&state.me.read().unwrap()).to_string(), state.me_lid.read().unwrap().clone()];
+                                for id in &r.message_ids {
+                                    let eff = state.db.group_receipt(&chat, id.as_ref(), &sender, st, &me);
+                                    if eff > 0 { state.db.set_status(&chat, id.as_ref(), eff); }
+                                }
+                            } else {
+                                for id in &r.message_ids {
+                                    state.db.set_status(&chat, id.as_ref(), st);
+                                }
                             }
                             let _ = app.emit("wa://chats-changed", ());
                             let _ = app.emit("wa://receipt", serde_json::json!({"chat": chat, "ids": r.message_ids.iter().map(|i| i.to_string()).collect::<Vec<_>>(), "status": st}));

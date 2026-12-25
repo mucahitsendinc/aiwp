@@ -129,6 +129,7 @@ impl Db {
             }
         }
         let _ = c.execute("CREATE INDEX IF NOT EXISTS idx_msg_chat_ts ON messages(chat, ts)", []);
+        let _ = c.execute_batch("CREATE TABLE IF NOT EXISTS receipts(chat TEXT NOT NULL, id TEXT NOT NULL, user TEXT NOT NULL, st INTEGER NOT NULL, PRIMARY KEY(chat,id,user));");
         // Hızlı mesaj arama: trigram FTS5 (alt dize eşleşmesi, ≥3 karakter). Harici içerik tablosu, tetikleyicilerle senkron.
         let had_fts: bool = c.query_row("SELECT count(*) FROM sqlite_master WHERE name='msg_fts'", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
         if c.execute_batch(
@@ -655,6 +656,26 @@ impl Db {
             "UPDATE messages SET media_path=?3 WHERE chat=?1 AND id=?2",
             [chat, id, path],
         );
+    }
+
+    /// Grup mesajı için bir üyenin makbuzunu kaydeder; WhatsApp gibi, mesajın durumu ancak
+    /// TÜM üyeler iletildi/okudu olunca yükselir (çift tik / mavi tik). Etkin durumu döndürür (0 = değişiklik yok).
+    pub fn group_receipt(&self, chat: &str, id: &str, user: &str, st: i64, me: &[String]) -> i64 {
+        let c = self.c();
+        let norm = |u: &str| -> String { c.query_row("SELECT pn FROM lid_map WHERE lid=?1", params![u], |r| r.get::<_, String>(0)).unwrap_or_else(|_| u.to_string()) };
+        let mine: Vec<String> = me.iter().filter(|s| !s.is_empty()).map(|s| norm(s)).collect();
+        let u = norm(user);
+        if mine.contains(&u) { return 0; }
+        let _ = c.execute("INSERT INTO receipts(chat,id,user,st) VALUES(?1,?2,?3,?4) ON CONFLICT(chat,id,user) DO UPDATE SET st=MAX(st,?4)", params![chat, id, u, st]);
+        let members: std::collections::HashSet<String> = c.prepare("SELECT user FROM group_members WHERE grp=?1").ok()
+            .and_then(|mut s| s.query_map(params![chat], |r| r.get::<_, String>(0)).ok().map(|it| it.flatten().collect::<Vec<_>>()))
+            .unwrap_or_default().into_iter().map(|m| norm(&m)).filter(|m| !mine.contains(m)).collect();
+        if members.is_empty() { return 0; }
+        let got: Vec<(String, i64)> = c.prepare("SELECT user, st FROM receipts WHERE chat=?1 AND id=?2").ok()
+            .and_then(|mut s| s.query_map(params![chat, id], |r| Ok((r.get(0)?, r.get(1)?))).ok().map(|it| it.flatten().collect()))
+            .unwrap_or_default();
+        let count = |min: i64| members.iter().filter(|m| got.iter().any(|(g, s)| g == *m && *s >= min)).count();
+        if count(3) >= members.len() { 3 } else if count(2) >= members.len() { 2 } else { 0 }
     }
 
     pub fn set_status(&self, chat: &str, id: &str, status: i64) {
