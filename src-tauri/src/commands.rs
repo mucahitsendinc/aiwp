@@ -35,27 +35,27 @@ pub fn get_status(st: St) -> Status {
 }
 
 #[tauri::command]
-pub fn list_chats(st: St, query: Option<String>, archived: Option<bool>) -> Vec<Chat> {
-    st.db.list_chats(query.as_deref().unwrap_or(""), archived.unwrap_or(false))
+pub async fn list_chats(st: St<'_>, query: Option<String>, archived: Option<bool>) -> R<Vec<Chat>> {
+    Ok(st.db.list_chats(query.as_deref().unwrap_or(""), archived.unwrap_or(false)))
 }
 
 #[tauri::command]
-pub fn get_messages(st: St, chat: String, before_ts: Option<i64>, limit: Option<i64>) -> Vec<Msg> {
+pub async fn get_messages(st: St<'_>, chat: String, before_ts: Option<i64>, limit: Option<i64>) -> R<Vec<Msg>> {
     let chat = st.db.canon_chat(&chat);
-    st.db.get_messages(&chat, before_ts, limit.unwrap_or(60))
+    Ok(st.db.get_messages(&chat, before_ts, limit.unwrap_or(60)))
 }
 
 #[tauri::command]
-pub fn search_messages(st: St, query: String) -> Vec<Msg> {
+pub async fn search_messages(st: St<'_>, query: String) -> R<Vec<Msg>> {
     if query.trim().chars().count() < 2 {
-        return vec![];
+        return Ok(vec![]);
     }
-    st.db.search_messages(query.trim(), 300)
+    Ok(st.db.search_messages(query.trim(), 300))
 }
 
 #[tauri::command]
-pub fn count_from(st: St, chat: String, id: String) -> i64 {
-    st.db.count_from(&chat, &id)
+pub async fn count_from(st: St<'_>, chat: String, id: String) -> R<i64> {
+    Ok(st.db.count_from(&chat, &id))
 }
 
 #[tauri::command]
@@ -362,7 +362,7 @@ pub fn pin_message(app: AppHandle, st: St<'_>, chat: String, id: String, pinned:
 pub fn pinned_messages(st: St<'_>, chat: String) -> Vec<Msg> { st.db.pinned_messages(&chat) }
 
 #[tauri::command]
-pub fn starred_messages(st: St<'_>) -> Vec<Msg> { st.db.starred_messages(500) }
+pub async fn starred_messages(st: St<'_>) -> R<Vec<Msg>> { Ok(st.db.starred_messages(500)) }
 
 #[tauri::command]
 pub async fn create_group(st: St<'_>, subject: String, participants: Vec<String>) -> R<String> {
@@ -1379,8 +1379,8 @@ pub fn list_statuses(st: St) -> Vec<StatusGroup> {
 }
 
 #[tauri::command]
-pub fn get_statuses(st: St, sender: String) -> Vec<Msg> {
-    st.db.status_items(&sender, now() - 24 * 3600)
+pub async fn get_statuses(st: St<'_>, sender: String) -> R<Vec<Msg>> {
+    Ok(st.db.status_items(&sender, now() - 24 * 3600))
 }
 
 #[derive(serde::Serialize)]

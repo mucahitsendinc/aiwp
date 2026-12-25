@@ -68,7 +68,7 @@ export function Avatar({ name, id, size = 49 }: { name: string; id: string; size
 
   return (
     <div ref={ref} className="avatar" style={{ width: size, height: size, background: pic ? "#2a3942" : named ? COLORS[h % COLORS.length] : "#4a5a63", fontSize: size * 0.4 }}>
-      {pic ? <img src={fileUrl(pic)} alt="" draggable={false} /> : named ? letters : (isGroup ? <Group s={size * 0.62} /> : <Person s={size * 0.6} />)}
+      {pic ? <img src={fileUrl(pic)} alt="" draggable={false} loading="lazy" decoding="async" /> : named ? letters : (isGroup ? <Group s={size * 0.62} /> : <Person s={size * 0.6} />)}
     </div>
   );
 }

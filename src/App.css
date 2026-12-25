@@ -617,3 +617,4 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .set-x{position:sticky;top:0;float:right;z-index:2}
 @media (max-width:700px){.settings{flex-direction:column;height:92vh}.set-nav{width:auto;flex-direction:row;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line)}.set-nav h2{display:none}.set-nav button span{display:none}.set-body{padding:16px}}
 .set-body[data-tab=sound] .set-title+h3,.set-body[data-tab=privacy] .set-title+h3,.set-body[data-tab=voice] .set-title+h3{display:none}
+.chatlist .chat{content-visibility:auto;contain-intrinsic-size:auto 72px}

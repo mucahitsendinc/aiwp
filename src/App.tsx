@@ -297,14 +297,23 @@ export default function App() {
   }, []);
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 3500); };
 
+  const archCountAt = useRef(0);
   const refreshChats = useCallback(() => {
     api.chats("", archRef.current).then(setChats);
-    api.chats("", true).then((a) => setArchivedCount(a.length));
+    if (Date.now() - archCountAt.current > 4000) { archCountAt.current = Date.now(); api.chats("", true).then((a) => setArchivedCount(a.length)); }
     api.labels().then(setLabels);
   }, []);
+  // Aynı anda gelen birçok olay (message + chat-updated + receipt...) tek sorguya birleştirilir.
+  const rmState = useRef({ t: 0, busy: false, again: false });
   const refreshMessages = useCallback(() => {
-    const a = activeRef.current;
-    if (a) api.messages(a, undefined, limitRef.current).then((list) => activeRef.current === a && setMessages({ chat: a, list }));
+    const s = rmState.current;
+    const run = () => {
+      const a = activeRef.current; if (!a) return;
+      if (s.busy) { s.again = true; return; }
+      s.busy = true;
+      api.messages(a, undefined, limitRef.current).then((list) => activeRef.current === a && setMessages({ chat: a, list })).finally(() => { s.busy = false; if (s.again) { s.again = false; run(); } });
+    };
+    clearTimeout(s.t); s.t = window.setTimeout(run, 60);
   }, []);
 
   useEffect(() => {
@@ -316,7 +325,7 @@ export default function App() {
       on<Status>("wa://status", (s) => { if (!s || !s.state) return; setStatus(s); if (s.state === "connected") { api.me().then(setMe); debounced(); } }),
       on("wa://chats-changed", () => { debounced(); refreshMessages(); }),
       on("wa://labels", () => api.labels().then(setLabels)),
-      on("wa://history", () => { setLimit((l) => l + PAGE); setTimeout(refreshMessages, 50); }),
+      on("wa://history", () => { setLimit((l) => (l >= 1000 ? l : l + PAGE)); setTimeout(refreshMessages, 50); }),
       on<{ chat: string }>("wa://chat-updated", (p) => { debounced(); if (p.chat === activeRef.current) { refreshMessages(); if (document.hasFocus()) api.markRead(p.chat); } }),
       on<Msg>("wa://message", (m) => {
         if (m.chat === activeRef.current) refreshMessages();

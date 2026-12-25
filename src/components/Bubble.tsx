@@ -100,8 +100,8 @@ function Media({ m, avatarJid, avatarName }: { m: Msg; avatarJid: string; avatar
     );
   }
   const url = fileUrl(path);
-  if (m.kind === "image") return <img className="media" src={url} loading="lazy" onClick={() => window.dispatchEvent(new CustomEvent("viewer", { detail: { id: m.id } }))} />;
-  if (m.kind === "sticker") return <img className="sticker" src={url} draggable={false} />;
+  if (m.kind === "image") return <img className="media" src={url} loading="lazy" decoding="async" onClick={() => window.dispatchEvent(new CustomEvent("viewer", { detail: { id: m.id } }))} />;
+  if (m.kind === "sticker") return <img className="sticker" src={url} draggable={false} loading="lazy" decoding="async" />;
   if (m.kind === "video") return <VideoPoster m={m} url={url} />;
   if (m.kind === "audio" || m.kind === "ptt") return <VoicePlayer src={url} id={m.id} ptt={m.kind === "ptt"} fromMe={m.from_me} avatarJid={avatarJid} avatarName={avatarName} />;
   const name = (m.kind === "document" && m.text.trim() && !m.text.includes("\n") ? m.text.trim() : path.split(/[\\/]/).pop()) || tx("Dosya");
