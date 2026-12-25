@@ -22,7 +22,7 @@ type Props = {
   who: (m: Msg) => { name: string; sub: string };
   onMore: () => void; hasMore: boolean; onRefresh: () => void;
   onAiAction: (action: string, m?: Msg) => void; ap: Ap; onAp: (p: Partial<Ap>) => void;
-  draft: string; setDraft: (s: string) => void;
+  draft: string; setDraft: (s: string, silent?: boolean) => void;
   urgency: number; urgencyReason: string; onClearUrgency: () => void;
   digest: { loading: boolean; summary: string; about_me: boolean; replies: string[]; tasks?: { text: string; from: string; msg: string }[]; err?: string } | null; onDigestClose: () => void;
   unreadAtOpen: number; members: string[]; groupMembers?: Member[]; onOpenInfo: () => void; quoteName: (m: Msg) => string; fmt: (s: string, rich?: boolean) => string;

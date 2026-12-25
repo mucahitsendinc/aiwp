@@ -19,7 +19,7 @@ import { tx } from "../i18n";
 
 type Props = {
   chat: string; reply: Msg | null; replyName: string; personaName: string; onCancelReply: () => void; onSent: () => void;
-  draft: string; setDraft: (s: string) => void; groupMembers?: Member[]; xl?: Xl; edit?: Msg | null; onCancelEdit?: () => void; ap: Ap; onAp: (p: Partial<Ap>) => void;
+  draft: string; setDraft: (s: string, silent?: boolean) => void; groupMembers?: Member[]; xl?: Xl; edit?: Msg | null; onCancelEdit?: () => void; ap: Ap; onAp: (p: Partial<Ap>) => void;
 };
 
 /** İmleçten önceki ":kelime" parçası (boşluk/başlangıçtan sonra) */
@@ -35,10 +35,10 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const setDraft = (v: string) => {
     latest.current = v; setDraftLocal(v);
     clearTimeout(pushT.current);
-    pushT.current = window.setTimeout(() => { pushed.current = latest.current; setParentDraft(latest.current); }, 600);
+    pushT.current = window.setTimeout(() => { pushed.current = latest.current; setParentDraft(latest.current, true); }, 600);
   };
   useEffect(() => { if (parentDraft !== pushed.current) { pushed.current = parentDraft; latest.current = parentDraft; setDraftLocal(parentDraft); } }, [parentDraft]);
-  useEffect(() => () => { clearTimeout(pushT.current); if (latest.current !== pushed.current) setParentDraft(latest.current); }, []); // eslint-disable-line
+  useEffect(() => () => { clearTimeout(pushT.current); if (latest.current !== pushed.current) setParentDraft(latest.current, true); }, []); // eslint-disable-line
   const [panel, setPanel] = useState<"" | "emoji" | "stickers">("");
   const [apOpen, setApOpen] = useState(false);
   const [schedOpen, setSchedOpen] = useState(false);

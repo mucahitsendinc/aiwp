@@ -18,7 +18,17 @@ const PRESETS: { label: string; p: Omit<Provider, "id"> }[] = [
   { label: tx("Özel komut (CLI)"), p: { name: "CLI", kind: "cli", base_url: "", api_key: "", model: "", command: "claude -p" } },
 ];
 
+const TABS = [
+  { id: "general", label: "Görünüm", icon: "palette" },
+  { id: "sound", label: "Bildirim sesleri", icon: "bell" },
+  { id: "privacy", label: "Gizlilik", icon: "lock" },
+  { id: "voice", label: "Ses klonu", icon: "mic" },
+  { id: "ai", label: "Yapay zekâ", icon: "sparkles" },
+  { id: "account", label: "Hesap", icon: "user" },
+];
+
 export function Settings({ config, onChange, onClose, onLogout }: { config: AiConfig; onChange: (c: AiConfig) => void; onClose: () => void; onLogout: () => void }) {
+  const [tab, setTab] = useState("general");
   const [cfg, setCfg] = useState<AiConfig>(config);
   const [sel, setSel] = useState(config.active || config.providers[0]?.id || "");
   const [test, setTest] = useState("");
@@ -74,9 +84,15 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
 
   return (
     <div className="modal" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <header><h2>{tx("Ayarlar")}</h2><button className="icon" onClick={onClose}><Icon name="x" size={20} /></button></header>
-        <h3>{tx("Görünüm")}</h3>
+      <div className="settings" onClick={(e) => e.stopPropagation()}>
+        <nav className="set-nav">
+          <h2>{tx("Ayarlar")}</h2>
+          {TABS.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}><Icon name={t.icon} size={19} /><span>{tx(t.label)}</span></button>)}
+        </nav>
+        <div className="set-body" data-tab={tab}>
+        <button className="icon set-x" onClick={onClose}><Icon name="x" size={20} /></button>
+        <h3 className="set-title">{tx(TABS.find((t) => t.id === tab)!.label)}</h3>
+        {tab === "general" && <>
         <div className="langrow"><span>Language / Dil</span><select value={getLang()} onChange={(e) => setLang(e.target.value)}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</select></div>
         <div className="themes">
           {THEMES.map((t) => (
@@ -89,8 +105,10 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
             </button>
           ))}
         </div>
-        <SoundSettings />
-        <PrivacySettings />
+        </>}
+        {tab === "sound" && <SoundSettings />}
+        {tab === "privacy" && <PrivacySettings />}
+        {tab === "voice" && <>
         <h3>{tx("Ses klonu: kendi sesinle yabancı dilde konuş")}</h3>
         <p className="muted">{tx("Çeviri modundayken sesli mesaj kaydettiğinde ses yazıya çevrilir, seçilen dile çevrilir ve")} <b>{tx("senin sesinle")}</b> {tx("okunup gönderilir. Her şey bilgisayarında çalışır (XTTS + Whisper); yaklaşık 4–5 GB indirir.")}</p>
         <div className="row" style={{ flexWrap: "wrap" }}>
@@ -124,6 +142,8 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
           </div>
         )}
         {ttsLog.length > 0 && <pre className="ttslog">{ttsLog.slice(-14).join("\n")}</pre>}
+        </>}
+        {tab === "ai" && <>
         <h3>{tx("Yapay zekâ sağlayıcıları")}</h3>
         <p className="muted">{tx("OpenAI, DeepSeek, yerel LLM gateway, Claude API ya da bilgisayarındaki Claude Code / Codex'i bağla. Etkin olan AI panelinde kullanılır.")}</p>
         <div className="presets">
@@ -154,11 +174,15 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
             <div className="row"><button onClick={runTest}>{tx("Bağlantıyı dene")}</button><button className="danger" onClick={remove}>{tx("Sil")}</button><span className="testres">{test}</span></div>
           </div>
         )}
+        </>}
+        {tab === "account" && <>
         <h3>Senkron</h3>
         <p className="muted">{tx("Rehberdeki kişi adları, etiketler, favoriler ve favori çıkartmalar telefondan yeniden çekilir.")}</p>
         <button onClick={async () => { setSync(tx("Senkronlanıyor…")); try { const ok = await api.resync(); setSync(ok ? tx("Tamamlandı") : tx("Kısmen tamamlandı, biraz sonra tekrar dene")); } catch (e) { setSync(tx("Hata:") + e); } }}>Telefondan yeniden senkronla</button> <button onClick={async () => { setSync(tx("İstek gönderildi…")); try { await api.requestHistory(); setSync(tx("Telefon geçmişi göndermeye başlayacak; birkaç dakika sürebilir")); } catch (e) { setSync(tx("Hata:") + e); } }}>{tx("Geçmişi yeniden iste")}</button> <span className="testres">{sync}</span>
         <h3>Hesap</h3>
         <button className="danger" onClick={() => { if (confirm(tx("WhatsApp oturumu kapatılsın mı? Yeniden QR okutman gerekir."))) onLogout(); }}>{tx("Oturumu kapat")}</button>
+        </>}
+        </div>
       </div>
     </div>
   );

@@ -98,7 +98,9 @@ export default function App() {
   const [starredOpen, setStarredOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [lightbox, setLightbox] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftsRef = useRef<Record<string, string>>({});
+  const [, setDraftTick] = useState(0);
+  const setDraftFor = (jid: string, s: string, silent?: boolean) => { draftsRef.current[jid] = s; if (!silent) setDraftTick((n) => n + 1); };
   const [chatMenu, setChatMenu] = useState<{ c: Chat; x: number; y: number } | null>(null);
   const [forwarding, setForwarding] = useState<Msg | null>(null);
   const [info, setInfo] = useState<{ title: string; lines: [string, string][] } | null>(null);
@@ -597,7 +599,7 @@ export default function App() {
         <ChatView key={chat.jid} chat={chat} title={channelNames[chat.jid] || titleOf(chat.jid)} subtitle={chat.jid.endsWith("@newsletter") ? tx("Kanal") : typingText(chat.jid) || subtitle} isTyping={!!typingText(chat.jid)} messages={shown} loaded={messages.chat === active} me={me} meName={meName} focusId={focusId} who={who}
           hasMore={shown.length >= limit} onMore={() => setLimit((l) => l + PAGE)} onRefresh={() => { refreshMessages(); refreshChats(); }}
           onAiAction={aiAction} ap={aps[chat.jid] || AP_DEFAULT} onAp={(p) => setAp(chat.jid, p)}
-          draft={drafts[chat.jid] || ""} setDraft={(s) => setDrafts((d) => ({ ...d, [chat.jid]: s }))}
+          draft={draftsRef.current[chat.jid] || ""} setDraft={(s, silent) => setDraftFor(chat.jid, s, silent)}
           digest={digest && digest.chat === chat.jid ? digest : null} onDigestClose={() => { digestRun.current++; setDigest(null); }} urgency={chat.urgency} urgencyReason={chat.urgency_reason} onClearUrgency={() => done(api.setUrgency(chat.jid, 0, ""))} unreadAtOpen={openUnread.chat === chat.jid ? openUnread.n : 0} members={memberNames} groupMembers={groupInfo && groupInfo.jid === chat.jid ? groupInfo.info.members : undefined} onOpenInfo={() => { setInfoOpen(true); }} quoteName={quoteName} fmt={fmt}
           onChatMenu={openChatMenu} onForward={setForwarding}
           onInfo={(m) => setInfo({ title: tx("Mesaj bilgisi"), lines: [[tx("Gönderen"), who(m).name], [tx("Zaman"), new Date(m.ts * 1000).toLocaleString("tr-TR")], [tx("Tür"), m.kind], [tx("Durum"), m.from_me ? [tx("Gönderiliyor"), tx("Gönderildi"), tx("İletildi"), tx("Okundu")][Math.max(0, m.status)] || tx("Hata") : tx("Alındı")]] })} />
