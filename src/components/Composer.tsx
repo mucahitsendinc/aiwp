@@ -115,6 +115,10 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
     const t1 = window.setTimeout(() => ta.current?.focus(), 60), t2 = window.setTimeout(() => ta.current?.focus(), 250);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [chat]);
+  useEffect(() => {
+    const h = (e: Event) => { if ((e as CustomEvent).detail?.chat === chat && !document.querySelector(".modal, .viewer")) ta.current?.focus(); };
+    window.addEventListener("composer-focus", h); return () => window.removeEventListener("composer-focus", h);
+  }, [chat]);
   // Panel açıkken Esc ile kapat
   useEffect(() => {
     if (!panel) return;

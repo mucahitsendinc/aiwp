@@ -175,6 +175,15 @@ export function ChatView(p: Props) {
     if (loaded && el.scrollTop < 160) requestAnimationFrame(() => loadMoreRef.current());
   }, [messages, focusId, loaded]);
 
+  // Sohbet açılınca: okunmamış yoksa en alta in ve yazma alanına odaklan (geç yüklenen içerik için birkaç kez dene).
+  useEffect(() => {
+    if (!loaded || focusId) return;
+    const go = () => { const el = box.current; if (el && stick.current && !pendingGoto.current) el.scrollTop = el.scrollHeight; };
+    const ts = [0, 120, 400, 900].map((d) => window.setTimeout(go, d));
+    const f = window.setTimeout(() => window.dispatchEvent(new CustomEvent("composer-focus", { detail: { chat: chat.jid } })), 80);
+    return () => { ts.forEach(clearTimeout); clearTimeout(f); };
+  }, [loaded, chat.jid]); // eslint-disable-line
+
   // Görsel/dalga formu gibi geç yüklenen içerik yüksekliği değiştirince alta yapışık kal.
   useEffect(() => {
     const el = box.current, inn = inner.current;
@@ -302,13 +311,14 @@ export function ChatView(p: Props) {
           <button className="icon" title={tx("Bu sohbeti AI sohbetinde özetle")} onClick={() => onAiAction("summary")}><Icon name="sparkles" size={21} /></button>
           {xlOpen && (
             <div className="popover xlpop" onClick={(e) => e.stopPropagation()}>
-              <b>{tx("Çeviri modu")}</b>
-              <p className="muted">{tx("Açıkken karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.")}</p>
-              <label className="mcprow"><input type="checkbox" checked={xl.on} onChange={(e) => updXl({ on: e.target.checked })} /> <b>{tx("Bu sohbette aç")}</b></label>
-              <div className="row"><span>Ortak dil:</span><select value={xl.lang} onChange={(e) => updXl({ lang: e.target.value })}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
-              <button className="pill" onClick={autoDetect}>{tx("Karşı tarafın dilini algıla")}</button>
-              {xlBusy && <small className="muted">{xlBusy}</small>}
-              <button className="pill" onClick={() => setXlOpen(false)}>{tx("Tamam")}</button>
+              <div className="xl-head"><span className="xl-ico"><Icon name="globe" size={20} /></span><div><b>{tx("Çeviri modu")}</b><small>{tx("Ortak dilde konuş")}</small></div><button className="icon" onClick={() => setXlOpen(false)}><Icon name="x" size={16} /></button></div>
+              <label className="xl-toggle"><span>{tx("Bu sohbette aç")}</span><input type="checkbox" checked={xl.on} onChange={(e) => updXl({ on: e.target.checked })} /><i /></label>
+              <div className={"xl-body" + (xl.on ? "" : " off")}>
+                <div className="xl-flow"><span>🇹🇷 {tx("Türkçe")}</span><Icon name="back" size={14} style={{ transform: "rotate(180deg)" }} /><select value={xl.lang} onChange={(e) => updXl({ lang: e.target.value })}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
+                <p>{tx("Karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.")}</p>
+                <button className="xl-detect" onClick={autoDetect}><Icon name="sparkles" size={15} /> {tx("Karşı tarafın dilini algıla")}</button>
+                {xlBusy && <small className="muted">{xlBusy}</small>}
+              </div>
             </div>
           )}
           <button className="icon" title={tx("Menü")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>

@@ -493,10 +493,7 @@ mark.hl-mark { background: #ffd23f; color: #111; border-radius: 3px; padding: 0 
 .schedn{position:absolute;margin:-18px -18px 0 0;font-size:10px;background:var(--accent2);color:var(--onAccent);border-radius:8px;min-width:15px;text-align:center}
 [data-theme="gameboy"] .composer .icon{color:#cfe58a}
 
-.trline{margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,255,255,.18);font-size:13px;opacity:.85;font-style:italic;display:flex;gap:5px;align-items:flex-start} .trline svg{margin-top:3px;flex:none} .trline span{white-space:pre-wrap}
-.xlpop{position:absolute;top:56px;right:50px;z-index:30;width:320px;display:flex;flex-direction:column;gap:9px;background:var(--menu);padding:14px;border-radius:12px;box-shadow:var(--shadow)}
-.xlpop select{background:var(--panel2);border:0;border-radius:8px;padding:6px 8px;color:var(--text);flex:1}
-.xlbar{padding:6px 16px;font-size:12.5px;color:var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,transparent)}
+.trline{margin-top:4px;padding-top:4px;border-top:1px dashed color-mix(in srgb,currentColor 28%,transparent);font-size:13px;opacity:.85;font-style:italic;display:flex;gap:5px;align-items:flex-start} .trline svg{margin-top:3px;flex:none} .trline span{white-space:pre-wrap}
 
 .ttslog{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:11.5px;max-height:160px;overflow:auto;white-space:pre-wrap;color:var(--muted);margin-top:8px}
 
@@ -603,7 +600,6 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .pill.primary{display:inline-flex;align-items:center;gap:6px;background:var(--accent2);color:var(--onAccent)}
 
 /* Performans: ekran dışındaki mesaj satırlarının düzen/boyama maliyetini atla */
-.msgrow{content-visibility:auto;contain-intrinsic-size:auto 56px}
 
 /* Ayarlar: yan menülü geniş pencere */
 .settings{display:flex;width:min(940px,95vw);height:min(680px,90vh);background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
@@ -618,3 +614,19 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 @media (max-width:700px){.settings{flex-direction:column;height:92vh}.set-nav{width:auto;flex-direction:row;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line)}.set-nav h2{display:none}.set-nav button span{display:none}.set-body{padding:16px}}
 .set-body[data-tab=sound] .set-title+h3,.set-body[data-tab=privacy] .set-title+h3,.set-body[data-tab=voice] .set-title+h3{display:none}
 .chatlist .chat{content-visibility:auto;contain-intrinsic-size:auto 72px}
+
+/* Çeviri modu: yeni pencere (tema uyumlu) */
+.popover.xlpop{position:absolute;top:58px;right:50px;left:auto;bottom:auto;z-index:30;width:340px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--menu);color:var(--text);border:1px solid var(--line);border-radius:18px;overflow:visible}
+.xl-head{display:flex;align-items:center;gap:10px}.xl-head>div{flex:1;display:flex;flex-direction:column}.xl-head b{font-size:15px}.xl-head small{color:var(--muted);font-size:12.5px}
+.xl-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent2) 18%,transparent);color:var(--accent2)}
+.xl-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--panel2);border-radius:12px;cursor:pointer;font-size:14px}
+.xl-toggle input{display:none}.xl-toggle i{width:40px;height:22px;border-radius:11px;background:var(--chip);position:relative;transition:background .15s;flex:none}
+.xl-toggle i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text);opacity:.8;transition:transform .15s}
+.xl-toggle input:checked+i{background:var(--accent2)}.xl-toggle input:checked+i::after{transform:translateX(18px);background:var(--onAccent);opacity:1}
+.xl-body{display:flex;flex-direction:column;gap:10px;transition:opacity .15s}.xl-body.off{opacity:.45;pointer-events:none}
+.xl-flow{display:flex;align-items:center;gap:10px}.xl-flow>span{padding:8px 12px;background:var(--panel2);border-radius:10px;font-size:14px}.xl-flow svg{color:var(--muted);flex:none}
+.xl-flow select{flex:1;min-width:0;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.xl-body p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.xl-detect{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;border-radius:10px;background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2);font-size:13.5px;font-weight:500}.xl-detect:hover{background:color-mix(in srgb,var(--accent2) 26%,transparent)}
+.xlbar{padding:7px 16px;font-size:12.5px;color:var(--text);background:color-mix(in srgb,var(--accent2) 14%,var(--panel));border-top:1px solid var(--line);display:flex;gap:6px;align-items:center}.xlbar b{color:var(--accent2)}
+.xl-toggle i{box-shadow:inset 0 0 0 1px var(--line)}

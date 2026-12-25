@@ -505,5 +505,7 @@
  "Okuyan": "Read by",
  "Okudu": "Read",
  "Not": "Note",
- "Kimin okuduğu yalnızca uygulama açıkken gelen makbuzlardan bilinir; telefon bu bilgiyi sonradan aktarmaz.": "Who read it is only known from receipts that arrive while the app is open; the phone does not transfer them later."
+ "Kimin okuduğu yalnızca uygulama açıkken gelen makbuzlardan bilinir; telefon bu bilgiyi sonradan aktarmaz.": "Who read it is only known from receipts that arrive while the app is open; the phone does not transfer them later.",
+ "Ortak dilde konuş": "Talk in a shared language",
+ "Karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.": "The other person's messages show a Turkish translation below them. You write in Turkish; it is translated to the chosen language when sent, with your Turkish added underneath."
 }
