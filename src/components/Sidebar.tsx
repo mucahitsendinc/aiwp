@@ -106,7 +106,7 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
           const title = titleOf(c.jid);
           const muted = c.muted_until !== 0 && (c.muted_until < 0 || c.muted_until * (c.muted_until < 1e12 ? 1000 : 1) > Date.now());
           return (
-            <div key={c.jid} className={"chat" + (c.jid === active ? " active" : "")} title={c.urgency >= 15 ? `Aciliyet ${c.urgency}/100 · ${c.urgency_reason}` : undefined}
+            <div key={c.jid} data-jid={c.jid} className={"chat" + (c.jid === active ? " active" : "")} title={c.urgency >= 15 ? `Aciliyet ${c.urgency}/100 · ${c.urgency_reason}` : undefined}
               style={c.urgency >= 15 ? { boxShadow: `inset 4px 0 0 color-mix(in srgb, #ef2b3a ${Math.max(30, c.urgency)}%, transparent)`, background: `color-mix(in srgb, #9b0a14 ${Math.round(c.urgency * 0.35)}%, transparent)` } : undefined} onClick={() => onSelect(c.jid)}
               onContextMenu={(e) => { e.preventDefault(); onChatMenu(c, e.clientX, e.clientY); }}>
               <Avatar name={title} id={c.jid} />

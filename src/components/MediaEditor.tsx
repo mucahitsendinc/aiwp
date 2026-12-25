@@ -158,6 +158,16 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
     redraw(); setRev((r) => r + 1);
   };
 
+  const sendRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !el.classList.contains("me-cap")) || el.tagName === "SELECT")) return;
+      e.preventDefault(); sendRef.current();
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
   const send = async () => {
     setBusy(true);
     try {
@@ -172,6 +182,7 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
       await onSend(out);
     } finally { setBusy(false); }
   };
+  sendRef.current = () => { if (!busy) send(); };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

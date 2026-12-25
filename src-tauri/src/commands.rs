@@ -194,7 +194,20 @@ pub async fn send_file(
         "sticker" => MediaType::Sticker,
         _ => MediaType::Document,
     };
-    let up = client.upload(data, mt, Default::default()).await.map_err(e)?;
+    // WhatsApp ara sıra 429 (rate-overlimit) döner; kısa beklemelerle birkaç kez yeniden dene.
+    let mut up = None;
+    let mut last_err = String::new();
+    for (i, wait) in [0u64, 2, 5, 10].into_iter().enumerate() {
+        if wait > 0 { tokio::time::sleep(std::time::Duration::from_secs(wait)).await; }
+        match client.upload(data.clone(), mt, Default::default()).await {
+            Ok(u) => { up = Some(u); break; }
+            Err(er) => {
+                last_err = er.to_string();
+                if !(last_err.contains("429") || last_err.contains("rate-overlimit")) || i == 3 { break; }
+            }
+        }
+    }
+    let up = up.ok_or_else(|| if last_err.contains("429") || last_err.contains("rate-overlimit") { "WhatsApp kısa süreliğine yükleme sınırı koydu (çok hızlı gönderildi). Birkaç saniye sonra tekrar dene.".to_string() } else { last_err.clone() })?;
 
     let m = match kind {
         "image" => {

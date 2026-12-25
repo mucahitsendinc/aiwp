@@ -212,15 +212,21 @@ export function ChatView(p: Props) {
     import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
       const u = await getCurrentWebview().onDragDropEvent(async (e) => {
         const t = e.payload.type;
-        if (t === "enter" || t === "over") setDrag(true);
-        else if (t === "leave") setDrag(false);
+        const rowAt = (pos: { x: number; y: number }) => { const dpr = window.devicePixelRatio || 1; return (document.elementFromPoint(pos.x / dpr, pos.y / dpr) as HTMLElement | null)?.closest?.(".chat[data-jid]") as HTMLElement | null; };
+        const clearHot = () => document.querySelectorAll(".chat.droptarget").forEach((n) => n.classList.remove("droptarget"));
+        if (t === "enter" || t === "over") {
+          const row = rowAt(e.payload.position); clearHot();
+          if (row) { row.classList.add("droptarget"); setDrag(false); } else setDrag(true);
+        } else if (t === "leave") { setDrag(false); clearHot(); }
         else if (t === "drop") {
           setDrag(false);
+          const row = rowAt(e.payload.position); clearHot();
           const key = e.payload.paths.join("|");
           if (w.__lastDrop && w.__lastDrop.k === key && Date.now() - w.__lastDrop.t < 3000) return;
           w.__lastDrop = { k: key, t: Date.now() };
-          const target = dropChat.current;
-          window.dispatchEvent(new CustomEvent("compose-media", { detail: { chat: target, paths: e.payload.paths } }));
+          const target = row?.dataset.jid || dropChat.current;
+          if (target !== dropChat.current) window.dispatchEvent(new CustomEvent("drop-to-chat", { detail: { chat: target, paths: e.payload.paths } }));
+          else window.dispatchEvent(new CustomEvent("compose-media", { detail: { chat: target, paths: e.payload.paths } }));
         }
       });
       if (w.__dropToken !== token) u(); else w.__dropUn = u;

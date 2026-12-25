@@ -38,6 +38,10 @@ export default function App() {
   const [archivedMode, setArchivedMode] = useState(false);
   const [active, setActive] = useState("");
   const [focusId, setFocusId] = useState("");
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent).detail as { chat: string; paths: string[] }; setView("chats"); setArchivedMode(false); setActive(d.chat); setFocusId(""); setTimeout(() => window.dispatchEvent(new CustomEvent("compose-media", { detail: d })), 600); };
+    window.addEventListener("drop-to-chat", f); return () => window.removeEventListener("drop-to-chat", f);
+  }, []);
   useEffect(() => { const f = (e: Event) => { const id = (e as CustomEvent).detail.id as string; setFocusId(""); setTimeout(() => setFocusId(id), 0); }; window.addEventListener("goto-msg", f); return () => window.removeEventListener("goto-msg", f); }, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [messages, setMessages] = useState<{ chat: string; list: Msg[] }>({ chat: "", list: [] });
