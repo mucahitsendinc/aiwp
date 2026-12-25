@@ -53,6 +53,8 @@ export function ChatView(p: Props) {
   const [drag, setDrag] = useState(false);
   const [editMsg, setEditMsg] = useState<Msg | null>(null);
   const [addedTasks, setAddedTasks] = useState<Set<string>>(new Set());
+  const [pins, setPins] = useState<Msg[]>([]); const [pinIdx, setPinIdx] = useState(0);
+  useEffect(() => { let ok = true; api.pinnedMessages(chat.jid).then((l) => { if (ok) setPins(l); }).catch(() => {}); return () => { ok = false; }; }, [chat.jid, messages]);
   const [dgOpen, setDgOpen] = useState(false);
   const runAi = useAiRunner();
   const [xl, setXlState] = useState<Xl>(() => getXl(chat.jid));
@@ -227,6 +229,7 @@ export function ChatView(p: Props) {
       { label: tx("Yanıtla"), icon: "reply", onClick: () => setReply(m) },
     ];
     if (m.kind === "image" && m.media_path) items.push({ label: tx("Resmi kopyala"), icon: "copy", onClick: () => copyImage(fileUrl(m.media_path)).catch(() => {}) });
+    if (!m.deleted) items.push({ label: m.pinned ? tx("Sabitlemeyi kaldır") : tx("Mesajı sabitle"), icon: "pin", fill: !!m.pinned, onClick: () => api.pinMessage(m.chat, m.id, !m.pinned).then(onRefresh).catch(() => {}) });
     if (!m.deleted) items.push({ label: m.starred ? tx("Yıldızı kaldır") : tx("Yıldızla"), icon: "star", fill: !!m.starred, onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
     if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: tx("Düzenle"), icon: "newchat", onClick: () => setEditMsg(m) });
     if (!m.deleted) items.push({ label: tx("Hatırlat"), icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: tx("Hatırlatma kuruldu:") + p.label })); } })) });
@@ -300,6 +303,14 @@ export function ChatView(p: Props) {
           <button className="icon" title={tx("Menü")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>
         </div>
       </header>
+      {pins.length > 0 && (
+        <div className="pinbar" onClick={() => window.dispatchEvent(new CustomEvent("goto-msg", { detail: { id: pins[Math.min(pinIdx, pins.length - 1)].id } }))}>
+          <Icon name="pin" size={15} />
+          <div className="pin-t">{pins.length > 1 && <small>{tx("Sabitlenen mesaj {0}/{1}", Math.min(pinIdx, pins.length - 1) + 1, pins.length)}</small>}<span>{pins[Math.min(pinIdx, pins.length - 1)].text || tx("Medya")}</span></div>
+          {pins.length > 1 && <button className="icon" onClick={(e) => { e.stopPropagation(); setPinIdx((pinIdx + 1) % pins.length); }}><Icon name="down" size={16} /></button>}
+          <button className="icon" title={tx("Sabitlemeyi kaldır")} onClick={(e) => { e.stopPropagation(); api.pinMessage(chat.jid, pins[Math.min(pinIdx, pins.length - 1)].id, false).then(onRefresh); }}><Icon name="x" size={15} /></button>
+        </div>
+      )}
       {urgency >= 15 && (
         <div className="urgbar"><Icon name="sparkles" size={16} /><b>Aciliyet {urgency}/100</b><span>{urgencyReason}</span><button onClick={onClearUrgency}>Temizle</button></div>
       )}

@@ -452,5 +452,8 @@
  "Bir kişiye ya da gruba özel ses için: sohbeti aç → üstteki ada tıkla → Bildirim sesi. 'Kapalı' seçersen o sohbet sessiz kalır.": "For a per-person or per-group sound: open the chat → click the name at the top → Notification sound. 'Off' silences that chat.",
  "Bildirim sesi": "Notification sound",
  "Varsayılan": "Default",
- "senin sesinle": "your own voice"
+ "senin sesinle": "your own voice",
+ "Mesajı sabitle": "Pin message",
+ "Sabitlenen mesaj {0}/{1}": "Pinned message {0}/{1}",
+ "Medya": "Media"
 }

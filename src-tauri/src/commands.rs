@@ -337,6 +337,17 @@ pub async fn star_message(app: AppHandle, st: St<'_>, chat: String, id: String, 
     Ok(())
 }
 
+/// Mesajı sohbette sabitle (yalnızca bu cihazda; WhatsApp'a bildirilmez).
+#[tauri::command]
+pub fn pin_message(app: AppHandle, st: St<'_>, chat: String, id: String, pinned: bool) -> R<()> {
+    st.db.set_flag(&chat, &id, 4, pinned);
+    let _ = app.emit("wa://message-updated", serde_json::json!({"chat": chat, "id": id}));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn pinned_messages(st: St<'_>, chat: String) -> Vec<Msg> { st.db.pinned_messages(&chat) }
+
 #[tauri::command]
 pub fn starred_messages(st: St<'_>) -> Vec<Msg> { st.db.starred_messages(500) }
 

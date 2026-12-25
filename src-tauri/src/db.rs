@@ -68,6 +68,7 @@ pub struct Msg {
     pub media_path: String,
     pub edited: bool,
     pub starred: bool,
+    pub pinned: bool,
 }
 
 const SCHEMA: &str = r#"
@@ -682,6 +683,13 @@ impl Db {
         let _ = self.c().execute("UPDATE chats SET last_preview=?3 WHERE jid=?1 AND last_ts=(SELECT ts FROM messages WHERE chat=?1 AND id=?2)", rusqlite::params![chat, id, text.chars().take(120).collect::<String>()]);
     }
 
+    pub fn pinned_messages(&self, chat: &str) -> Vec<Msg> {
+        let c = self.c();
+        let sql = format!("{SELECT_MSG} WHERE chat=?1 AND flags&4<>0 AND deleted=0 ORDER BY ts DESC LIMIT 20");
+        let mut st = match c.prepare(&sql) { Ok(s) => s, Err(_) => return vec![] };
+        st.query_map([chat], row_to_msg).map(|r| r.flatten().collect()).unwrap_or_default()
+    }
+
     pub fn starred_messages(&self, limit: i64) -> Vec<Msg> {
         self.apply_star_sync();
         let c = self.c();
@@ -783,6 +791,7 @@ fn row_to_msg(r: &rusqlite::Row) -> rusqlite::Result<Msg> {
         mentions_me: r.get::<_, i64>(16)? != 0,
         edited: r.get::<_, i64>(17)? & 1 != 0,
         starred: r.get::<_, i64>(17)? & 2 != 0,
+        pinned: r.get::<_, i64>(17)? & 4 != 0,
     })
 }
 

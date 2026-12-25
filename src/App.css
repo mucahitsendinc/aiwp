@@ -560,3 +560,5 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .snd-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .snd-item{display:flex;align-items:center;gap:8px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:14px}.snd-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .snd-add{align-self:flex-start;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px dashed var(--line);color:var(--accent2);font-size:13.5px}.snd-add:hover{background:var(--hover)}
+.pinbar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--panel2);border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted)}.pinbar:hover{background:var(--hover)}
+.pin-t{flex:1;min-width:0;display:flex;flex-direction:column}.pin-t small{font-size:11px;color:var(--accent2)}.pin-t span{color:var(--text);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

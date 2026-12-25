@@ -30,7 +30,7 @@ export type Msg = {
   chat: string; id: string; sender: string; sender_name: string; from_me: boolean; ts: number;
   kind: "text" | "poll" | "image" | "video" | "audio" | "ptt" | "document" | "sticker" | "location" | "contact" | "other";
   text: string; quoted_id: string; quoted_text: string; quoted_sender: string; mentions_me: boolean; deleted: boolean; reactions: string;
-  status: number; has_media: boolean; media_path: string; edited?: boolean; starred?: boolean;
+  status: number; has_media: boolean; media_path: string; edited?: boolean; starred?: boolean; pinned?: boolean;
 };
 
 export type Provider = {
@@ -42,7 +42,7 @@ export type ChatMsg = { role: "user" | "assistant" | "system"; content: string }
 
 export const api = {
   status: () => invoke<Status>("get_status"),
-  chats: (query = "", archived = false) => invoke<Chat[]>("list_chats", { query, archived }),
+  chats: (query = "", archived = false) => invoke<Chat[]>("list_chats", { query, archived }).then((l) => { const seen = new Set<string>(); return l.filter((c) => !seen.has(c.jid) && !!seen.add(c.jid)); }),
   messages: (chat: string, beforeTs?: number, limit = 60) =>
     invoke<Msg[]>("get_messages", { chat, beforeTs, limit }),
   search: (query: string) => invoke<Msg[]>("search_messages", { query }),
@@ -72,6 +72,8 @@ export const api = {
   transcribeAudio: (path: string) => invoke<string>("transcribe_audio", { path }),
   editMessage: (chat: string, id: string, text: string) => invoke<void>("edit_message", { chat, id, text }),
   starMessage: (chat: string, id: string, starred: boolean) => invoke<void>("star_message", { chat, id, starred }),
+  pinMessage: (chat: string, id: string, pinned: boolean) => invoke<void>("pin_message", { chat, id, pinned }),
+  pinnedMessages: (chat: string) => invoke<Msg[]>("pinned_messages", { chat }),
   starredMessages: () => invoke<Msg[]>("starred_messages"),
   createGroup: (subject: string, participants: string[]) => invoke<string>("create_group", { subject, participants }),
   groupInviteLink: (jid: string, reset: boolean) => invoke<string>("group_invite_link", { jid, reset }),

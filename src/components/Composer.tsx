@@ -71,7 +71,8 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const mlist: Member[] = useMemo(() => {
     if (!atTok || !groupMembers) return [];
     const q = fold(atTok.q);
-    return groupMembers.filter((m) => !q || fold(mlabel(m)).includes(q) || (m.phone || "").includes(q) || m.user.includes(q)).slice(0, 8);
+    const seenM = new Set<string>();
+    return groupMembers.filter((m) => !seenM.has(m.jid) && !!seenM.add(m.jid)).filter((m) => !q || fold(mlabel(m)).includes(q) || (m.phone || "").includes(q) || m.user.includes(q)).slice(0, 8);
   }, [atTok?.q, groupMembers]); // eslint-disable-line
   const [msel, setMsel] = useState(0);
   useEffect(() => { setMsel(0); }, [atTok?.q]);
