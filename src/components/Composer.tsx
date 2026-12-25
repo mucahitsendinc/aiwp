@@ -26,7 +26,17 @@ function colonToken(text: string, caret: number) {
   return m ? { q: m[1], start: caret - m[1].length - 1 } : null;
 }
 
-export function Composer({ chat, reply, replyName, personaName, onCancelReply, onSent, draft, setDraft, groupMembers, xl, edit, onCancelEdit, ap, onAp }: Props) {
+export function Composer({ chat, reply, replyName, personaName, onCancelReply, onSent, draft: parentDraft, setDraft: setParentDraft, groupMembers, xl, edit, onCancelEdit, ap, onAp }: Props) {
+  // Yazarken App'in tamamı yeniden çizilmesin: taslak burada yerel tutulur, üst bileşene gecikmeli yansıtılır.
+  const [draft, setDraftLocal] = useState(parentDraft);
+  const pushed = useRef(parentDraft), pushT = useRef(0), latest = useRef(parentDraft);
+  const setDraft = (v: string) => {
+    latest.current = v; setDraftLocal(v);
+    clearTimeout(pushT.current);
+    pushT.current = window.setTimeout(() => { pushed.current = latest.current; setParentDraft(latest.current); }, 600);
+  };
+  useEffect(() => { if (parentDraft !== pushed.current) { pushed.current = parentDraft; latest.current = parentDraft; setDraftLocal(parentDraft); } }, [parentDraft]);
+  useEffect(() => () => { clearTimeout(pushT.current); if (latest.current !== pushed.current) setParentDraft(latest.current); }, []); // eslint-disable-line
   const [panel, setPanel] = useState<"" | "emoji" | "stickers">("");
   const [apOpen, setApOpen] = useState(false);
   const [schedOpen, setSchedOpen] = useState(false);
