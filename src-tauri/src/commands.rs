@@ -1262,6 +1262,30 @@ pub async fn copy_file(src: String, dst: String) -> R<()> {
     tokio::fs::copy(&src, &dst).await.map(|_| ()).map_err(e)
 }
 
+/// Medyayı İndirilenler / Masaüstü / Belgeler / Resimler klasörüne kopyalar; aynı ad varsa " (1)" ekler. Yeni yolu döndürür.
+#[tauri::command]
+pub async fn save_media(app: AppHandle, src: String, place: String, name: String) -> R<String> {
+    use tauri::Manager;
+    let pa = app.path();
+    let dir = match place.as_str() {
+        "downloads" => pa.download_dir(),
+        "desktop" => pa.desktop_dir(),
+        "documents" => pa.document_dir(),
+        "pictures" => pa.picture_dir(),
+        _ => return Err("Geçersiz klasör".into()),
+    }.map_err(e)?;
+    let clean: String = name.chars().map(|c| if r#"/\:*?"<>|"#.contains(c) || c.is_control() { '_' } else { c }).collect();
+    let clean = if clean.trim().is_empty() { "AIWP".to_string() } else { clean.trim().chars().take(120).collect() };
+    let path = std::path::Path::new(&clean);
+    let stem = path.file_stem().and_then(|x| x.to_str()).unwrap_or("AIWP").to_string();
+    let ext = path.extension().and_then(|x| x.to_str()).map(|x| format!(".{x}")).unwrap_or_default();
+    let mut dst = dir.join(&clean);
+    let mut n = 1;
+    while dst.exists() { dst = dir.join(format!("{stem} ({n}){ext}")); n += 1; }
+    tokio::fs::copy(&src, &dst).await.map_err(e)?;
+    Ok(dst.to_string_lossy().to_string())
+}
+
 // ------------------------------------------------------------------ Güncellemeler: durumlar ve kanallar
 
 #[derive(serde::Serialize)]

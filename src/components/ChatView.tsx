@@ -1,3 +1,4 @@
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addRemind, presets } from "../scheduler";
 import { api, fileUrl, fmtDay, type Chat, type Member, type Msg } from "../api";
@@ -227,6 +228,31 @@ export function ChatView(p: Props) {
     if (!m.deleted) items.push({ label: m.starred ? tx("Yıldızı kaldır") : tx("Yıldızla"), icon: "star", fill: !!m.starred, onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
     if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: tx("Düzenle"), icon: "newchat", onClick: () => setEditMsg(m) });
     if (!m.deleted) items.push({ label: tx("Hatırlat"), icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: tx("Hatırlatma kuruldu:") + p.label })); } })) });
+    if (!m.deleted && m.has_media && ["image", "video", "audio", "ptt", "document", "sticker"].includes(m.kind)) {
+      const doSave = async (place: string) => {
+        try {
+          const src = m.media_path || await api.download(m.chat, m.id);
+          const ext = src.split(".").pop() || "bin";
+          const fname = m.kind === "document" && m.text && !m.text.includes("\n") && /\.\w{1,6}$/.test(m.text.trim()) ? m.text.trim() : `AIWP-${m.id.slice(0, 8)}.${ext}`;
+          const out = await api.saveMedia(src, place, fname);
+          window.dispatchEvent(new CustomEvent("toast", { detail: tx("Kaydedildi: {0}", out.split(/[\\/]/).slice(-2).join("/")) }));
+        } catch (er) { window.dispatchEvent(new CustomEvent("toast", { detail: tx("Kaydedilemedi:") + " " + String(er) })); }
+      };
+      const saveAs = async () => {
+        try {
+          const src = m.media_path || await api.download(m.chat, m.id);
+          const ext = src.split(".").pop() || "bin";
+          const dst = await saveDialog({ defaultPath: `AIWP-${m.id.slice(0, 8)}.${ext}` });
+          if (dst) await api.copyFile(src, dst);
+        } catch (er) { window.dispatchEvent(new CustomEvent("toast", { detail: String(er) })); }
+      };
+      items.push({ label: tx("Kaydet"), icon: "download", sub: [
+        { label: tx("İndirilenler"), icon: "download", onClick: () => doSave("downloads") },
+        { label: tx("Masaüstü"), icon: "download", onClick: () => doSave("desktop") },
+        { label: tx("Belgeler"), icon: "download", onClick: () => doSave("documents") },
+        { label: tx("Farklı kaydet…"), icon: "download", onClick: saveAs },
+      ] });
+    }
     if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
     if (m.kind === "sticker" && m.media_path) items.push({ label: tx("Favorilere ekle"), icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çıkartma favorilere eklendi") }))).catch(() => {}) });
     if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward(m) });

@@ -413,5 +413,10 @@
  "⏰ Hatırlatma:": "⏰ Reminder:",
  "AI inceleniyor…": "AI is reviewing…",
  "{0} kişi {1}": "{0} people {1}",
- "Biri": "Someone"
+ "Biri": "Someone",
+ "Kaydedildi: {0}": "Saved: {0}",
+ "Kaydedilemedi:": "Couldn't save:",
+ "İndirilenler": "Downloads",
+ "Masaüstü": "Desktop",
+ "Belgeler": "Documents"
 }

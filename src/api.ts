@@ -100,6 +100,7 @@ export const api = {
   linkPreview: (url: string) => invoke<Preview | null>("link_preview", { url }),
   setUrgency: (chat: string, score: number, reason: string) => invoke<void>("set_urgency", { chat, score, reason }),
   setMyPicture: (path: string) => invoke<void>("set_my_picture", { path }),
+  saveMedia: (src: string, place: string, name: string) => invoke<string>("save_media", { src, place, name }),
   copyFile: (src: string, dst: string) => invoke<void>("copy_file", { src, dst }),
   pollState: (chat: string, id: string) => invoke<PollState>("poll_state", { chat, id }),
   pollVote: (chat: string, id: string, selected: string[]) => invoke<void>("poll_vote", { chat, id, selected }),
