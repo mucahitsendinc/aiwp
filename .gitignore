@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+*.log
+*.local
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+src-tauri/target
+src-tauri/gen/schemas
+# yerel veri
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,64 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Icon, type IconName } from "./Icon";
+
+export type MenuItem =
+  | { sep: true }
+  | { label: string; icon?: IconName; onClick?: () => void; danger?: boolean; sub?: MenuItem[]; disabled?: boolean };
+
+export function Menu({ x, y, items, header, onClose }: { x: number; y: number; items: MenuItem[]; header?: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x, y, ready: false });
+  const [open, setOpen] = useState(-1);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const m = 8;
+    const nx = Math.max(m, Math.min(x, window.innerWidth - r.width - m));
+    const ny = y + r.height + m > window.innerHeight ? Math.max(m, y - r.height) : y;
+    setPos({ x: nx, y: Math.max(m, Math.min(ny, window.innerHeight - r.height - m)), ready: true });
+  }, [x, y, open]);
+
+  useEffect(() => {
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    const close = () => onClose();
+    window.addEventListener("mousedown", down, true);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("mousedown", down, true);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div ref={ref} className="ctxmenu" style={{ left: pos.x, top: pos.y, visibility: pos.ready ? "visible" : "hidden" }} onContextMenu={(e) => e.preventDefault()}>
+      {header}
+      {items.map((it, i) =>
+        "sep" in it ? <div key={i} className="ctx-sep" /> : (
+          <div key={i}>
+            <button className={"ctx-item" + (it.danger ? " danger" : "") + (open === i ? " open" : "")} disabled={it.disabled}
+              onClick={() => { if (it.sub) setOpen(open === i ? -1 : i); else { onClose(); it.onClick?.(); } }}>
+              {it.icon ? <Icon name={it.icon} size={18} /> : <span className="ctx-ico" />}
+              <span>{it.label}</span>
+              {it.sub && <Icon name="down" size={14} style={{ marginLeft: "auto", transform: open === i ? "rotate(180deg)" : undefined }} />}
+            </button>
+            {it.sub && open === i && (
+              <div className="ctx-sub">
+                {it.sub.map((s, j) => "sep" in s ? <div key={j} className="ctx-sep" /> : (
+                  <button key={j} className="ctx-item" onClick={() => { onClose(); s.onClick?.(); }}><span className="ctx-ico" /><span>{s.label}</span></button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+    </div>,
+    document.body,
+  );
+}

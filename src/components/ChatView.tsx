@@ -1,0 +1,381 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { addRemind, presets } from "../scheduler";
+import { api, fileUrl, fmtDay, type Chat, type Member, type Msg } from "../api";
+import type { Ap } from "../autopilot";
+import { Avatar } from "./Avatar";
+import { Bubble } from "./Bubble";
+import { Composer } from "./Composer";
+import { Icon } from "./Icon";
+import { Menu, type MenuItem } from "./ContextMenu";
+import { useAiRunner } from "../ai";
+import { LANGS, cacheGet, cachePut, detectLang, getXl, setXl, translateBatch, type Xl } from "../xlate";
+import { copyImage } from "../clip";
+import { EmojiPicker } from "./EmojiPicker";
+
+const QUICK = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+
+type Props = {
+  chat: Chat; title: string; subtitle: string; isTyping?: boolean; messages: Msg[]; loaded: boolean; me: string; meName: string; focusId: string;
+  who: (m: Msg) => { name: string; sub: string };
+  onMore: () => void; hasMore: boolean; onRefresh: () => void;
+  onAiAction: (action: string, m?: Msg) => void; ap: Ap; onAp: (p: Partial<Ap>) => void;
+  draft: string; setDraft: (s: string) => void;
+  urgency: number; urgencyReason: string; onClearUrgency: () => void;
+  digest: { loading: boolean; summary: string; about_me: boolean; replies: string[]; err?: string } | null; onDigestClose: () => void;
+  unreadAtOpen: number; members: string[]; groupMembers?: Member[]; onOpenInfo: () => void; quoteName: (m: Msg) => string; fmt: (s: string, rich?: boolean) => string;
+  onChatMenu: (c: Chat, x: number, y: number) => void; onForward: (m: Msg) => void; onInfo: (m: Msg) => void;
+};
+
+export function ChatView(p: Props) {
+  const { unreadAtOpen, groupMembers, digest, onDigestClose, urgency, urgencyReason, onClearUrgency, members, onOpenInfo, quoteName, fmt, chat, title, subtitle, isTyping, messages, loaded, me, meName, focusId, who, onMore, hasMore, onRefresh, onAiAction, ap, onAp, draft, setDraft, onChatMenu, onForward, onInfo } = p;
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [reply, setReply] = useState<Msg | null>(null);
+  const [away, setAway] = useState(false);
+  const seenLast = useRef("");
+  const [below, setBelow] = useState(0);
+  const msgsRef = useRef(messages); msgsRef.current = messages;
+  const messagesRef = msgsRef;
+  useEffect(() => {
+    if (!away) { seenLast.current = messages[messages.length - 1]?.id || ""; setBelow(0); return; }
+    const i = messages.findIndex((x) => x.id === seenLast.current);
+    setBelow(i < 0 ? 0 : messages.slice(i + 1).filter((x) => !x.from_me && !x.deleted).length);
+  }, [messages, away]);
+  const toBottom = () => { const el = box.current; if (!el) return; stick.current = true; el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); };
+  useEffect(() => {
+    const h = (e: Event) => { const m = msgsRef.current.find((x) => x.id === (e as CustomEvent).detail.id); if (m) setReply(m); };
+    window.addEventListener("reply-msg", h);
+    return () => window.removeEventListener("reply-msg", h);
+  }, []);
+  const [drag, setDrag] = useState(false);
+  const [editMsg, setEditMsg] = useState<Msg | null>(null);
+  const [dgOpen, setDgOpen] = useState(false);
+  const runAi = useAiRunner();
+  const [xl, setXlState] = useState<Xl>(() => getXl(chat.jid));
+  const [xlOpen, setXlOpen] = useState(false);
+  const [xlBusy, setXlBusy] = useState("");
+  const [trs, setTrs] = useState<Record<string, string>>(() => cacheGet());
+  const trBusy = useRef(false); const trFail = useRef(new Set<string>()); const xlWarned = useRef(false);
+  useEffect(() => { setXlState(getXl(chat.jid)); setXlOpen(false); trFail.current = new Set(); }, [chat.jid]);
+  const updXl = (p: Partial<Xl>) => { const n = { ...xl, ...p }; setXlState(n); setXl(chat.jid, n); };
+  useEffect(() => {
+    if (!xl.on || trBusy.current) return;
+    const todo = messages.filter((x) => !x.from_me && !x.deleted && x.kind === "text" && x.text.trim().length > 1 && !(chat.jid + "|" + x.id in trs) && !trFail.current.has(x.id)).slice(-12);
+    if (!todo.length) return;
+    trBusy.current = true;
+    const items = todo.map((x) => ({ k: chat.jid + "|" + x.id, text: x.text }));
+    translateBatch(runAi, items, "Türkçe").then((out) => {
+      const add: Record<string, string> = {};
+      for (const it of items) add[it.k] = out[it.k] ?? "";
+      if (!Object.keys(out).length) todo.forEach((x) => trFail.current.add(x.id));
+      cachePut(add); setTrs((p) => ({ ...p, ...add }));
+    }).catch((e) => { todo.forEach((x) => trFail.current.add(x.id)); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: "Çeviri yapılamadı: " + String(e).slice(0, 100) })); } })
+      .finally(() => { trBusy.current = false; setTrs((p) => ({ ...p })); });
+  }, [xl.on, messages, trs]); // eslint-disable-line
+  // Sesli mesajlar: yazıya çevir (Whisper) sonra Türkçeye çevir
+  const vBusy = useRef(false); const vFail = useRef(new Set<string>());
+  useEffect(() => { vFail.current = new Set(); }, [chat.jid]);
+  useEffect(() => {
+    if (!xl.on || vBusy.current) return;
+    const m = [...messages].reverse().find((x) => !x.from_me && !x.deleted && (x.kind === "ptt" || x.kind === "audio") && !(chat.jid + "|" + x.id in trs) && !vFail.current.has(x.id));
+    if (!m) return;
+    vBusy.current = true;
+    const k = chat.jid + "|" + m.id;
+    (async () => {
+      const path = await api.download(m.chat, m.id);
+      const orig = (await api.transcribeAudio(path)).trim();
+      if (!orig) { cachePut({ [k]: "(ses anlaşılamadı)" }); setTrs((p) => ({ ...p, [k]: "(ses anlaşılamadı)" })); return; }
+      const out = await translateBatch(runAi, [{ k, text: orig }], "Türkçe");
+      const tr = (out[k] || "").trim();
+      const val = "🎙 " + orig + (tr && tr.toLowerCase() !== orig.toLowerCase() ? "\n→ " + tr : "");
+      cachePut({ [k]: val }); setTrs((p) => ({ ...p, [k]: val }));
+    })().catch((e) => { vFail.current.add(m.id); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: "Sesli mesaj çevrilemedi: " + String(e).slice(0, 120) })); } })
+      .finally(() => { vBusy.current = false; setTrs((p) => ({ ...p })); });
+  }, [xl.on, messages, trs]); // eslint-disable-line
+  const autoDetect = async () => {
+    setXlBusy("Algılanıyor…");
+    try {
+      const s = messages.filter((x) => !x.from_me && x.kind === "text" && x.text.length > 3).slice(-6).map((x) => x.text);
+      if (!s.length) { setXlBusy("Karşı tarafın yazdığı mesaj yok"); return; }
+      const l = await detectLang(runAi, s);
+      if (l && l !== "Türkçe") { updXl({ lang: l, on: true }); setXlBusy("Algılandı: " + l); } else setXlBusy(l === "Türkçe" ? "Karşı taraf Türkçe yazıyor" : "Algılanamadı");
+    } catch (e) { setXlBusy("Hata: " + String(e).slice(0, 80)); }
+  };
+  useEffect(() => { setDgOpen(false); }, [chat.jid]);
+  useEffect(() => { setEditMsg(null); }, [chat.jid]);
+  const [menu, setMenu] = useState<{ m: Msg; x: number; y: number } | null>(null);
+  const [reactPicker, setReactPicker] = useState<{ m: Msg; x: number; y: number } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const stick = useRef(true);
+  const anchor = useRef<{ h: number; top: number } | null>(null);
+  const askedFor = useRef("");
+  const moreBusy = useRef(false);
+  const pendingGoto = useRef("");
+  const focusDone = useRef("");
+  const unreadDone = useRef("");
+  const [divider, setDivider] = useState<{ chat: string; id: string; n: number } | null>(null);
+  const tryGoto = useCallback((): boolean => {
+    const id = pendingGoto.current;
+    const el = id ? document.getElementById("m-" + id) : null;
+    if (!el) return false;
+    pendingGoto.current = "";
+    stick.current = false;
+    el.scrollIntoView({ block: "center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 2600);
+    return true;
+  }, []);
+  useEffect(() => {
+    const h = (e: Event) => { pendingGoto.current = (e as CustomEvent).detail.id; if (!tryGoto()) { stick.current = false; if (hasMore) onMore(); else pendingGoto.current = ""; } };
+    window.addEventListener("goto-msg", h);
+    return () => window.removeEventListener("goto-msg", h);
+  }, [tryGoto, hasMore, onMore]);
+
+  useEffect(() => { setReply(null); stick.current = true; anchor.current = null; moreBusy.current = false; askedFor.current = ""; }, [chat.jid]);
+
+  // Yeni mesaj / ilk yükleme: en alta in. Eski mesaj yüklenince konumu koru.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!focusId) focusDone.current = "";
+    if (!el || !messages.length) return;
+    if (!focusId && loaded && unreadDone.current !== chat.jid) {
+      unreadDone.current = chat.jid;
+      const inc = messages.filter((x) => !x.from_me && !x.deleted);
+      const n = Math.min(unreadAtOpen, inc.length);
+      if (n > 0 && n <= 25 && inc.length > 0 && messages.length > n) {
+        const first = inc[inc.length - n];
+        setDivider({ chat: chat.jid, id: first.id, n });
+        stick.current = false;
+        requestAnimationFrame(() => { const t = document.getElementById("m-" + first.id); const b = box.current; if (t && b) b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 70; });
+      }
+    }
+    if (focusId && focusDone.current !== focusId) {
+      // Aramadan gelen mesaj: yüklüyse ortala ve yanıp söndür; değilse yüklenene kadar eski mesajları getir
+      pendingGoto.current = focusId; stick.current = false;
+      if (tryGoto() || !hasMore) focusDone.current = focusId;
+    } else if (anchor.current) {
+      el.scrollTop = el.scrollHeight - anchor.current.h + anchor.current.top;
+      anchor.current = null;
+    } else if (stick.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+    moreBusy.current = false;
+    if (pendingGoto.current) { anchor.current = null; if (!tryGoto() && hasMore) { onMore(); return; } if (!hasMore) pendingGoto.current = ""; return; }
+    // Hâlâ en üstteysek (içerik kısa ya da yükleme bitti) zinciri sürdür.
+    if (loaded && el.scrollTop < 160) requestAnimationFrame(() => loadMoreRef.current());
+  }, [messages, focusId, loaded]);
+
+  // Görsel/dalga formu gibi geç yüklenen içerik yüksekliği değiştirince alta yapışık kal.
+  useEffect(() => {
+    const el = box.current, inn = inner.current;
+    if (!el || !inn) return;
+    const ro = new ResizeObserver(() => { if (stick.current && !anchor.current) el.scrollTop = el.scrollHeight; });
+    ro.observe(inn); ro.observe(el);
+    return () => ro.disconnect();
+  }, [chat.jid]);
+
+  const loadMoreRef = useRef<() => void>(() => {});
+  const loadMore = useCallback(() => {
+    const el = box.current;
+    if (!el || moreBusy.current) return;
+    if (hasMore) {
+      moreBusy.current = true;
+      anchor.current = { h: el.scrollHeight, top: el.scrollTop };
+      onMore();
+    } else if (messages.length && askedFor.current !== messages[0].id) {
+      // Yerelde bitti: telefondan daha eski mesajları iste.
+      askedFor.current = messages[0].id;
+      setAsking(true);
+      api.loadOlder(chat.jid).catch(() => {}).finally(() => setTimeout(() => setAsking(false), 6000));
+    }
+  }, [hasMore, messages, chat.jid, onMore]);
+  loadMoreRef.current = loadMore;
+
+  // Sürükle-bırak: uygulama genelinde TEK dinleyici; hedef sohbet her zaman o an açık olan sohbet.
+  const dropChat = useRef(chat.jid); dropChat.current = chat.jid;
+  const dropRefresh = useRef(onRefresh); dropRefresh.current = onRefresh;
+  useEffect(() => {
+    type W = { __dropUn?: () => void; __dropToken?: number; __lastDrop?: { k: string; t: number } };
+    const w = window as unknown as W;
+    const token = (w.__dropToken = (w.__dropToken || 0) + 1);
+    w.__dropUn?.(); w.__dropUn = undefined;
+    import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
+      const u = await getCurrentWebview().onDragDropEvent(async (e) => {
+        const t = e.payload.type;
+        if (t === "enter" || t === "over") setDrag(true);
+        else if (t === "leave") setDrag(false);
+        else if (t === "drop") {
+          setDrag(false);
+          const key = e.payload.paths.join("|");
+          if (w.__lastDrop && w.__lastDrop.k === key && Date.now() - w.__lastDrop.t < 3000) return;
+          w.__lastDrop = { k: key, t: Date.now() };
+          const target = dropChat.current;
+          window.dispatchEvent(new CustomEvent("compose-media", { detail: { chat: target, paths: e.payload.paths } }));
+        }
+      });
+      if (w.__dropToken !== token) u(); else w.__dropUn = u;
+    });
+    return () => { if (w.__dropToken === token) { w.__dropUn?.(); w.__dropUn = undefined; } };
+  }, []);
+
+  const msgMenu = (m: Msg): MenuItem[] => {
+    const items: MenuItem[] = [
+      { label: "Yanıtla", icon: "reply", onClick: () => setReply(m) },
+    ];
+    if (m.kind === "image" && m.media_path) items.push({ label: "Resmi kopyala", icon: "copy", onClick: () => copyImage(fileUrl(m.media_path)).catch(() => {}) });
+    if (!m.deleted) items.push({ label: m.starred ? "Yıldızı kaldır" : "Yıldızla", icon: "star", onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
+    if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: "Düzenle", icon: "newchat", onClick: () => setEditMsg(m) });
+    if (!m.deleted) items.push({ label: "Hatırlat", icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: "Hatırlatma kuruldu: " + p.label })); } })) });
+    if (m.text) items.push({ label: "Kopyala", icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
+    if (m.kind === "sticker" && m.media_path) items.push({ label: "Favorilere ekle", icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: "Çıkartma favorilere eklendi" }))).catch(() => {}) });
+    if (!m.deleted) items.push({ label: "İlet", icon: "forward", onClick: () => onForward(m) });
+    if (m.text) {
+      items.push({ sep: true });
+      items.push({ label: "AI ile açıkla", icon: "sparkles", onClick: () => onAiAction("explain", m) });
+      items.push({ label: "AI ile çevir", icon: "globe", onClick: () => onAiAction("translate", m) });
+    }
+    items.push({ sep: true });
+    items.push({ label: "Mesaj bilgisi", icon: "info", onClick: () => onInfo(m) });
+    items.push({ label: "Benim için sil", icon: "trash", onClick: () => api.deleteLocal(m.chat, m.id).then(onRefresh) });
+    if (!m.deleted && (m.from_me || m.chat.endsWith("@g.us"))) {
+      items.push({ label: "Herkesten sil", icon: "trash", danger: true, onClick: () => api.revoke(m.chat, m.id) });
+    }
+    return items;
+  };
+
+  let prevDay = "";
+  let prev: Msg | null = null;
+  return (
+    <section className={"chatview" + (urgency >= 15 ? " urgent" : "")} style={urgency >= 15 ? ({ "--urg": `${Math.round(urgency * 0.78)}%` } as React.CSSProperties) : undefined}>
+      <header data-tauri-drag-region>
+        <Avatar name={title} id={chat.jid} size={42} />
+        <div className="who clickable" data-tauri-drag-region onClick={onOpenInfo}>
+          <div className="title">{title}</div>
+          {chat.is_group && members.length > 0 && !isTyping ? <MemberLine names={members} /> : <div className={"sub" + (isTyping ? " typingnow" : "")}>{isTyping ? subtitle : subtitle}</div>}
+        </div>
+        <div className="actions">
+          <button className={"icon" + (xl.on ? " on" : "")} title="Çeviri modu: ortak dilde konuş" onClick={() => setXlOpen((v) => !v)}><Icon name="globe" size={21} /></button>
+          <button className="icon" title="Bu sohbeti AI sohbetinde özetle" onClick={() => onAiAction("summary")}><Icon name="sparkles" size={21} /></button>
+          {xlOpen && (
+            <div className="popover xlpop" onClick={(e) => e.stopPropagation()}>
+              <b>Çeviri modu</b>
+              <p className="muted">Açıkken karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.</p>
+              <label className="mcprow"><input type="checkbox" checked={xl.on} onChange={(e) => updXl({ on: e.target.checked })} /> <b>Bu sohbette aç</b></label>
+              <div className="row"><span>Ortak dil:</span><select value={xl.lang} onChange={(e) => updXl({ lang: e.target.value })}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
+              <button className="pill" onClick={autoDetect}>Karşı tarafın dilini algıla</button>
+              {xlBusy && <small className="muted">{xlBusy}</small>}
+              <button className="pill" onClick={() => setXlOpen(false)}>Tamam</button>
+            </div>
+          )}
+          <button className="icon" title="Menü" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>
+        </div>
+      </header>
+      {urgency >= 15 && (
+        <div className="urgbar"><Icon name="sparkles" size={16} /><b>Aciliyet {urgency}/100</b><span>{urgencyReason}</span><button onClick={onClearUrgency}>Temizle</button></div>
+      )}
+      <div className="msgwrap"><div className="messages" ref={box}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          const far = el.scrollHeight - el.scrollTop - el.clientHeight > 260;
+          setAway((a) => (a === far ? a : far));
+          if (stick.current) seenLast.current = messagesRef.current[messagesRef.current.length - 1]?.id || "";
+          if (el.scrollTop < 160 && loaded) loadMore();
+        }}>
+        <div ref={inner} className="inner">
+          {loaded && (hasMore || asking) && <div className="older">{asking ? "Telefondan eski mesajlar isteniyor…" : "Eski mesajlar yükleniyor…"}</div>}
+          {messages.map((m) => {
+            const day = fmtDay(m.ts);
+            const sep = day !== prevDay;
+            prevDay = day;
+            const cont = !sep && !!prev && prev.from_me === m.from_me && prev.sender === m.sender && m.ts - prev.ts < 120 && prev.kind !== "sticker";
+            prev = m;
+            const w = who(m);
+            return (
+              <div key={m.id}>
+                {sep && <div className="daysep"><span>{day}</span></div>}
+                {divider && divider.chat === chat.jid && divider.id === m.id && <div className="unreaddiv"><span>{divider.n} okunmamış mesaj</span></div>}
+                <Bubble m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={xl.on ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
+                  selfJid={me} selfName={meName} groupedWithPrev={cont} onMenu={(mm, x, y) => setMenu({ m: mm, x, y })} />
+              </div>
+            );
+          })}
+          {loaded && messages.length === 0 && <p className="empty">Bu sohbette henüz mesaj yok.</p>}
+        </div>
+      </div>
+      {digest && !dgOpen && (
+        <button className={"dgbadge" + (digest.about_me && !digest.loading ? " me" : "")} onClick={() => setDgOpen(true)} title="AI önerisini aç">
+          <Icon name="sparkles" size={15} />{digest.loading ? "AI inceleniyor…" : digest.err ? "AI özeti alınamadı" : digest.about_me ? "AI önerisi · seninle ilgili" : "AI önerisi"}
+        </button>
+      )}
+      {away && <button className="todown" title="En alta in" onClick={toBottom}><Icon name="down" size={22} />{below > 0 && <b>{below}</b>}</button>}
+      </div>
+      {digest && dgOpen && (
+        <div className="digest slideup">
+          <Icon name="sparkles" size={18} className="dg-ico" />
+          <div className="dg-body">
+            {digest.loading ? <span className="dg-load">Okunmamış mesajlar inceleniyor…</span> : digest.err ? <span className="dg-load">Özet çıkarılamadı: {digest.err.slice(0, 120)}</span> : (
+              <>
+                <div className="dg-top"><b>Okunmamışlar</b><span className={"dg-tag " + (digest.about_me ? "me" : "no")}>{digest.about_me ? "Seninle ilgili" : "Seninle ilgili değil"}</span></div>
+                <p>{digest.summary}</p>
+                {digest.replies.length > 0 && (
+                  <div className="dg-replies">
+                    {digest.replies.map((r, i) => (
+                      <span key={i} className="dg-chip">
+                        <button className="dg-send" title="Gönder" onClick={() => { api.sendText(chat.jid, r).then(onRefresh).catch(() => {}); onDigestClose(); }}>{r}</button>
+                        <button className="dg-edit" title="Düzenlemek için taslağa al" onClick={() => { setDraft(r); onDigestClose(); }}><Icon name="send" size={12} /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <button className="icon" title="Küçült" onClick={() => setDgOpen(false)}><Icon name="down" size={18} /></button>
+          <button className="icon" title="Kapat" onClick={() => { setDgOpen(false); onDigestClose(); }}><Icon name="x" size={17} /></button>
+        </div>
+      )}
+      {drag && <div className="dropzone">Göndermek için bırak</div>}
+      {chat.jid.endsWith("@newsletter") ? <div className="readonly">Bu bir kanal: yalnızca okunabilir</div> : <Composer chat={chat.jid} reply={reply} replyName={reply ? who(reply).name : ""} personaName={title} onCancelReply={() => setReply(null)} onSent={onRefresh}
+        draft={draft} setDraft={setDraft} xl={xl} edit={editMsg} onCancelEdit={() => setEditMsg(null)} ap={ap} onAp={onAp} groupMembers={chat.is_group ? groupMembers : undefined} />}
+      {menu && (
+        <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={msgMenu(menu.m)}
+          header={
+            <div className="ctx-react">
+              {QUICK.map((e) => <button key={e} onClick={() => { api.react(menu.m.chat, menu.m.id, e); setMenu(null); }}>{e}</button>)}
+              <button className="plus" title="Diğer emojiler" onClick={() => { setReactPicker({ m: menu.m, x: menu.x, y: menu.y }); setMenu(null); }}><Icon name="plus" size={18} /></button>
+            </div>
+          } />
+      )}
+      {reactPicker && <ReactPicker x={reactPicker.x} y={reactPicker.y} onPick={(e) => { api.react(reactPicker.m.chat, reactPicker.m.id, e); setReactPicker(null); }} onClose={() => setReactPicker(null)} />}
+    </section>
+  );
+}
+
+function MemberLine({ names }: { names: string[] }) {
+  const [hover, setHover] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const r = ref.current?.getBoundingClientRect();
+  return (
+    <div className="sub member-line" ref={ref} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      {names.join(", ")}
+      {hover && r && (
+        <div className="member-pop" style={{ left: r.left, top: r.bottom + 6 }}>
+          {names.map((n, i) => <div key={i}>{n}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReactPicker({ x, y, onPick, onClose }: { x: number; y: number; onPick: (e: string) => void; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const d = () => onClose();
+    window.addEventListener("keydown", k);
+    const t = setTimeout(() => window.addEventListener("mousedown", d), 0);
+    return () => { window.removeEventListener("keydown", k); window.removeEventListener("mousedown", d); clearTimeout(t); };
+  }, [onClose]);
+  const left = Math.max(8, Math.min(x, window.innerWidth - 360)), top = Math.max(8, Math.min(y, window.innerHeight - 420));
+  return <div className="popfloat" style={{ left, top }}><EmojiPicker onPick={onPick} onClose={onClose} /></div>;
+}
