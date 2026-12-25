@@ -32,6 +32,12 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
   const [filter, setFilter] = useState<Filter>("all");
   const [hits, setHits] = useState<Msg[]>([]);
   const [shown, setShown] = useState(40);
+  const [hf, setHf] = useState<{ who: "" | "me" | "them"; kind: "" | "image" | "document" | "link"; days: 0 | 7 | 30 }>({ who: "", kind: "", days: 0 });
+  const hitsF = useMemo(() => hits.filter((m) =>
+    (hf.who === "" || (hf.who === "me" ? m.from_me : !m.from_me)) &&
+    (hf.kind === "" || (hf.kind === "link" ? /https?:\/\//.test(m.text) : hf.kind === "image" ? (m.kind === "image" || m.kind === "video") : m.kind === "document")) &&
+    (hf.days === 0 || m.ts > Date.now() / 1000 - hf.days * 86400)), [hits, hf]);
+  const hfOn = hf.who !== "" || hf.kind !== "" || hf.days !== 0;
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -123,8 +129,17 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
             </div>
           );
         })}
-        {hits.length > 0 && <div className="section">{tx("Mesajlarda bulunanlar ·")} {hits.length}{hits.length >= 300 ? "+" : ""}</div>}
-        {hits.slice(0, shown).map((m) => (
+        {hits.length > 0 && <div className="section">{tx("Mesajlarda bulunanlar ·")} {hitsF.length}{hits.length >= 300 && !hfOn ? "+" : ""}</div>}
+        {hits.length > 0 && (
+          <div className="hitfilters">
+            {([["who", "me", tx("Benim")], ["who", "them", tx("Gelen")], ["kind", "image", tx("Medya")], ["kind", "document", tx("Belge")], ["kind", "link", tx("Bağlantı")], ["days", 7, tx("7 gün")], ["days", 30, tx("30 gün")]] as [string, string | number, string][]).map(([k, v, l]) => (
+              <button key={k + v} className={"chip sm" + ((hf as Record<string, unknown>)[k] === v ? " on" : "")} onClick={() => { setHf((f) => ({ ...f, [k]: (f as Record<string, unknown>)[k] === v ? (k === "days" ? 0 : "") : v })); setShown(40); }}>{l}</button>
+            ))}
+            {hfOn && <button className="chip sm" onClick={() => setHf({ who: "", kind: "", days: 0 })}>✕</button>}
+          </div>
+        )}
+        {hits.length > 0 && hitsF.length === 0 && <p className="empty">{tx("Bu filtrelerle sonuç yok")}</p>}
+        {hitsF.slice(0, shown).map((m) => (
           <div key={m.chat + m.id} className="chat hit" onClick={() => onSelect(m.chat, m.id, q.trim())}>
             <Avatar name={titleOf(m.chat)} id={m.chat} />
             <div className="meta">
@@ -133,7 +148,7 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
             </div>
           </div>
         ))}
-        {hits.length > shown && <button className="more-hits" onClick={() => setShown((n) => n + 60)}>{tx("Daha fazla göster (")}{hits.length - shown})</button>}
+        {hitsF.length > shown && <button className="more-hits" onClick={() => setShown((n) => n + 60)}>{tx("Daha fazla göster (")}{hitsF.length - shown})</button>}
         {list.length === 0 && hits.length === 0 && !isNumber && (
           <p className="empty">{ql ? tx("Sonuç bulunamadı") : filter === "fav" ? tx("Henüz favori sohbet yok. Bir sohbete sağ tıklayıp favorilere ekleyebilirsin.") : filter === "all" ? tx("Sohbet yok. İlk bağlantıda geçmiş telefondan senkronlanır, birkaç dakika sürebilir.") : tx("Bu filtreyle eşleşen sohbet yok.")}</p>
         )}

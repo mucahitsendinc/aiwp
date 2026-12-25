@@ -335,6 +335,9 @@ export function ChatView(p: Props) {
           <button className="icon" title={tx("İptal")} onClick={() => setSel(null)}><Icon name="x" size={20} /></button>
           <b>{tx("{0} seçildi", sel.size)}</b>
           <span className="sp" />
+          <button className="pill" title={tx("Yıldızla")} onClick={async () => { const l = picked(); const on = !l.every((x) => x.starred); for (const x of l) await api.starMessage(x.chat, x.id, on).catch(() => {}); onRefresh(); setSel(null); }}><Icon name="star" size={16} /></button>
+          <button className="pill" title={tx("Yapılacaklara ekle")} onClick={() => { const l = picked().filter((x) => !x.from_me); let n = 0; for (const x of l) if (addTodo({ chat: x.chat, msgId: x.id, text: (x.text || tx("Mesaja bak")).slice(0, 200), from: who(x).name })) n++; window.dispatchEvent(new CustomEvent("toast", { detail: n ? tx("{0} görev eklendi", n) : tx("Eklenecek yeni görev yok") })); setSel(null); }}><Icon name="checklist" size={16} /></button>
+          <button className="pill" title={tx("Benim için sil")} onClick={async () => { const l = picked(); if (!l.length || !confirm(tx("{0} mesaj yalnızca bu bilgisayardan silinsin mi?", l.length))) return; for (const x of l) await api.deleteLocal(x.chat, x.id).catch(() => {}); onRefresh(); setSel(null); }}><Icon name="trash" size={16} /></button>
           <button className="pill" onClick={() => { const t = picked().filter((x) => x.text).map((x) => x.text).join("\n"); if (t) navigator.clipboard.writeText(t); setSel(null); }}><Icon name="copy" size={16} /> {tx("Kopyala")}</button>
           <button className="pill primary" onClick={() => { const l = picked(); if (l.length) onForward(l); setSel(null); }}><Icon name="forward" size={16} /> {tx("İlet")}</button>
         </div>

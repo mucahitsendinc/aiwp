@@ -1,3 +1,4 @@
+import { notifyMessage } from "./notify";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { CallOverlay } from "./components/CallOverlay";
 import { playForChat, playReminder } from "./sounds";
@@ -118,6 +119,7 @@ export default function App() {
   activeRef.current = active; limitRef.current = limit; archRef.current = archivedMode;
   const asked = useRef(new Set<string>());
   const chatsRef = useRef<Chat[]>([]);
+  const titleRef = useRef<(j: string) => string>((j) => j);
   const [viewerId, setViewerId] = useState("");
   const peopleRef = useRef<Record<string, Person>>({});
   const flashRef = useRef<(t: string) => void>(() => {});
@@ -332,6 +334,8 @@ export default function App() {
         if (m.chat === activeRef.current) refreshMessages();
         if (!m.from_me && Date.now() / 1000 - m.ts < 90 && !m.chat.startsWith("status@") && !m.chat.endsWith("@newsletter")) {
           const cc = chatsRef.current.find((x) => x.jid === m.chat);
+          const muted = !!cc && (cc.muted_until > Date.now() / 1000 || cc.muted_until === -1);
+          if (!document.hasFocus() && !muted) notifyMessage(titleRef.current(m.chat), (m.chat.endsWith("@g.us") && m.sender_name ? m.sender_name + ": " : "") + (m.text || (m.kind !== "text" ? tx("Medya") : "")));
           if (!(m.chat === activeRef.current && document.hasFocus())) playForChat(m.chat, m.chat.endsWith("@g.us"), !!cc && cc.muted_until > Date.now() / 1000 || (!!cc && cc.muted_until === -1));
         }
         const apc = apRef.current[m.chat];
@@ -468,6 +472,7 @@ export default function App() {
   const chat = useMemo(() => chats.find((c) => c.jid === active) || (active ? ({ jid: active, name: "", is_group: active.endsWith("@g.us"), last_ts: 0, last_preview: "", unread: 0, pinned: false, archived: false, muted_until: 0, phone: "", favorite: false, labels: "", urgency: 0, urgency_reason: "", last_from: "", last_me: false, last_status: 0 } as Chat) : null), [chats, active]);
   const byJid = useMemo(() => new Map(chats.map((c) => [c.jid, c])), [chats]);
   const titleOf = useCallback((jid: string) => { const c = byJid.get(jid); return c ? chatTitle(c) : chatTitle({ jid, name: "", phone: people[jid]?.phone }); }, [byJid, people]);
+  titleRef.current = titleOf;
   const who = useCallback((m: Msg) => {
     if (m.from_me) return { name: "Sen", sub: "" };
     const p = people[m.sender];

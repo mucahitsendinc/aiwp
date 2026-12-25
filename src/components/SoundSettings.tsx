@@ -1,3 +1,4 @@
+import { getNotif, setNotif } from "../notify";
 import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Icon, Play } from "./Icon";
@@ -48,6 +49,8 @@ export function SoundSettings() {
           <button className="icon" title={tx("Dinle")} onClick={() => playSound(c.remind)}><Play size={16} /></button></span></div>
       <div className="snd-row"><span>{tx("Ses seviyesi")}</span>
         <input type="range" min={0.1} max={1} step={0.05} value={c.vol} onChange={(e) => { up({ vol: +e.target.value }); clearTimeout(timer.current); timer.current = window.setTimeout(() => playSound(c.def, +e.target.value), 250); }} /></div>
+      <label className="snd-row"><span>{tx("Uygulama arka plandayken masaüstü bildirimi göster")}</span><input type="checkbox" defaultChecked={getNotif().on} onChange={(e) => setNotif({ on: e.target.checked })} /></label>
+      <label className="snd-row"><span>{tx("Bildirimde mesaj metnini göster")}</span><input type="checkbox" defaultChecked={getNotif().preview} onChange={(e) => setNotif({ preview: e.target.checked })} /></label>
       <label className="snd-row"><span>{tx("Gelen sesli mesajları otomatik yazıya çevir")}</span><input type="checkbox" checked={localStorage.getItem("aiwp.sttauto") === "1"} onChange={(e) => { localStorage.setItem("aiwp.sttauto", e.target.checked ? "1" : "0"); setC({ ...c }); }} /></label>
       <p className="muted small">{tx("Whisper gerekir: ses klonu kurulumu (yerel) ya da OpenAI sağlayıcısı. Tek tek çevirmek için sesli mesajın altındaki 'Yazıya çevir' düğmesi yeter.")}</p>
       <div className="snd-list">

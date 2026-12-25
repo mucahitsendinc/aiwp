@@ -536,5 +536,15 @@
  "Uygulama sürümü": "App version",
  "Denetleniyor…": "Checking…",
  "Güncelsin ✓": "You're up to date ✓",
- "Güncellemeleri denetle": "Check for updates"
+ "Güncellemeleri denetle": "Check for updates",
+ "{0} görev eklendi": "{0} tasks added",
+ "Eklenecek yeni görev yok": "No new tasks to add",
+ "{0} mesaj yalnızca bu bilgisayardan silinsin mi?": "Delete {0} messages from this computer only?",
+ "Benim": "Mine",
+ "Gelen": "Received",
+ "Bağlantı": "Link",
+ "30 gün": "30 days",
+ "Bu filtrelerle sonuç yok": "No results with these filters",
+ "Uygulama arka plandayken masaüstü bildirimi göster": "Show desktop notifications while the app is in the background",
+ "Bildirimde mesaj metnini göster": "Show message text in notifications"
 }
