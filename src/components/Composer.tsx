@@ -68,6 +68,11 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const [stickers, setStickers] = useState<string[]>([]);
   const [err, setErr] = useState("");
   const [sending, setSending] = useState(false);
+  // Çeviri modunda gönderim aşamaları ve yaklaşık ilerleme
+  const [prog, setProg] = useState<{ steps: { label: string; est: number }[]; i: number; t0: number; t00: number } | null>(null);
+  const [, setTick] = useState(0);
+  useEffect(() => { if (!prog) return; const iv = setInterval(() => setTick((n) => n + 1), 200); return () => clearInterval(iv); }, [!!prog]); // eslint-disable-line
+  const stepTo = (i: number) => setProg((p) => (p ? { ...p, i, t0: Date.now() } : p));
   const [caret, setCaret] = useState(0);
   const [sel, setSel] = useState(0);
   const [dismissed, setDismissed] = useState("");
@@ -170,20 +175,25 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
           const p = await api.saveTemp(`voice.${ext}`, Array.from(buf));
           if (xlRef.current?.on) {
             // Çeviri modu: ses yazıya çevrilir, seçilen dile çevrilip metin olarak gönderilir
+            const ts = await api.ttsStatus().catch(() => null);
+            const clone = !!(ts?.installed && ts.voice);
+            setProg({ steps: [{ label: tx("Ses yazıya çevriliyor"), est: 4000 }, { label: tx("Metin çevriliyor"), est: 3000 }, ...(clone ? [{ label: tx("Klonlanan sesinle okunuyor"), est: 16000 }] : []), { label: tx("Gönderiliyor"), est: 2000 }], i: 0, t0: Date.now(), t00: Date.now() });
             const tr = (await api.transcribeAudio(p)).trim();
             if (!tr) throw new Error(tx("Ses anlaşılamadı, gönderilmedi"));
+            stepTo(1);
             const out = await translateOne(runAi, tr, xlRef.current.lang);
-            const ts = await api.ttsStatus().catch(() => null);
             let spoke = false;
-            if (ts?.installed && ts.voice) {
-              window.dispatchEvent(new CustomEvent("toast", { detail: tx("Sesin çevriliyor ve klonlanan sesinle okunuyor… (biraz sürebilir)") }));
+            stepTo(2);
+            if (clone) {
               try { const ogg = await api.ttsSpeak(out, xlRef.current.lang); await api.sendFile(chat, ogg, { voice: true, quoteId: reply?.id }); spoke = true; } catch (er) { fail(tx("Ses klonu çalışmadı, yazı olarak gönderiliyor:") + er); }
             }
+            stepTo(clone ? 3 : 2);
             if (!spoke) await api.sendText(chat, out + "\n\n🇹🇷 🎙 " + tr, reply?.id);
             else await api.sendText(chat, "🇹🇷 🎙 " + tr);
           } else await api.sendFile(chat, p, { voice: true, quoteId: reply?.id });
           onCancelReply(); onSent();
         } catch (e) { fail(e); }
+        setProg(null);
       };
       mr.start();
       setRec({ t0: Date.now() }); setRecSec(0);
@@ -212,13 +222,15 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
     let out = t; const mentions: string[] = [];
     if (xl?.on) {
       setSending(true);
+      setProg({ steps: [{ label: tx("Metin çevriliyor"), est: 3000 }, { label: tx("Gönderiliyor"), est: 1200 }], i: 0, t0: Date.now(), t00: Date.now() });
       try { const en = await translateOne(runAi, t, xl.lang); if (!en) throw new Error(tx("boş çeviri")); out = en + "\n\n🇹🇷 " + t; }
-      catch (e) { setSending(false); setDraft(t); fail(tx("Çevrilemedi, gönderilmedi:") + e); return; }
-      setSending(false);
+      catch (e) { setSending(false); setProg(null); setDraft(t); fail(tx("Çevrilemedi, gönderilmedi:") + e); return; }
+      setSending(false); stepTo(1);
     }
     for (const p of picked.current) { const tag = "@" + p.label; if (out.includes(tag)) { out = out.split(tag).join("@" + p.user); if (!mentions.includes(p.jid)) mentions.push(p.jid); } }
     picked.current = [];
     try { await api.sendText(chat, out, reply?.id, mentions); onCancelReply(); onSent(); } catch (e) { setDraft(t); fail(e); }
+    setProg(null);
   };
 
   const [editing, setEditing] = useState<string[] | null>(null);
@@ -293,6 +305,19 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   return (
     <div className="composer-wrap">
       {err && <div className="toast">{err}</div>}
+      {prog && (() => {
+        const el = Date.now() - prog.t0, cur = prog.steps[prog.i];
+        const total = prog.steps.reduce((a, x) => a + x.est, 0), done = prog.steps.slice(0, prog.i).reduce((a, x) => a + x.est, 0);
+        const pct = Math.min(97, Math.round(((done + cur.est * (1 - Math.exp(-el / cur.est))) / total) * 100));
+        const left = Math.max(1, Math.ceil((total - done - Math.min(el, cur.est * 0.9)) / 1000));
+        return (
+          <div className="xlprog">
+            <div className="xlp-top"><b>{cur.label}…</b><span>{pct}% · ~{left} {tx("sn")}</span></div>
+            <div className="xlp-bar"><i style={{ width: pct + "%" }} /></div>
+            <div className="xlp-steps">{prog.steps.map((x, k) => <span key={k} className={k < prog.i ? "done" : k === prog.i ? "now" : ""}>{k < prog.i ? "✓" : k === prog.i ? "●" : "○"} {x.label}</span>)}</div>
+          </div>
+        );
+      })()}
       {xl?.on && <div className="xlbar">{tx("🌐 Çeviri modu: Türkçe yaz,")} <b>{xl.lang}</b> {tx("olarak gider (altına Türkçen eklenir)")}{sending ? tx("· çevriliyor…") : ""}</div>}
       {edit && (
         <div className="replybar">
