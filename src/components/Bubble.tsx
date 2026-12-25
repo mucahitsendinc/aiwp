@@ -203,6 +203,7 @@ export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, send
             {m.kind === "contact" && <ContactCards text={m.text} />}
             {m.kind === "poll" && <PollView m={m} text={fmt(m.text)} />}
             {m.text && m.kind !== "contact" && m.kind !== "poll" && <div className="text"><Linkified text={fmt(m.text, true)} /></div>}
+            {!tr && !m.from_me && (m.kind === "ptt" || m.kind === "audio") && <button className="sttbtn" onClick={() => window.dispatchEvent(new CustomEvent("stt-req", { detail: { chat: m.chat, id: m.id } }))}><Icon name="mic" size={12} /> {tx("Yazıya çevir")}</button>}
             {tr && <div className="trline"><Icon name="globe" size={12} /> <span>{tr}</span></div>}
             {m.kind === "text" && firstUrl(m.text) && <LinkCard url={firstUrl(m.text)} />}
             {!m.text && !m.has_media && !m.media_path && !["location", "contact", "poll"].includes(m.kind) && <span className="unsup"><Icon name="info" size={15} /> {m.kind === "text" ? tx("Boş mesaj") : tx("Bu mesaj görüntülenemiyor")}</span>}

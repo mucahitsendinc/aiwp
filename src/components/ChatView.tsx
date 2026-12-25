@@ -81,9 +81,13 @@ export function ChatView(p: Props) {
   // Sesli mesajlar: yazıya çevir (Whisper) sonra Türkçeye çevir
   const vBusy = useRef(false); const vFail = useRef(new Set<string>());
   useEffect(() => { vFail.current = new Set(); }, [chat.jid]);
+  const [sttTick, setSttTick] = useState(0);
+  const manualStt = useRef(new Set<string>());
+  useEffect(() => { const f = (e: Event) => { const d = (e as CustomEvent).detail; if (d.chat === chat.jid) { manualStt.current.add(d.id); vFail.current.delete(d.id); setSttTick((n) => n + 1); } }; window.addEventListener("stt-req", f); return () => window.removeEventListener("stt-req", f); }, [chat.jid]);
   useEffect(() => {
-    if (!xl.on || vBusy.current) return;
-    const m = [...messages].reverse().find((x) => !x.from_me && !x.deleted && (x.kind === "ptt" || x.kind === "audio") && !(chat.jid + "|" + x.id in trs) && !vFail.current.has(x.id));
+    const auto = localStorage.getItem("aiwp.sttauto") === "1";
+    if (vBusy.current) return;
+    const m = [...messages].reverse().find((x) => !x.from_me && !x.deleted && (x.kind === "ptt" || x.kind === "audio") && !(chat.jid + "|" + x.id in trs) && !vFail.current.has(x.id) && (xl.on || (auto && Date.now() / 1000 - x.ts < 3 * 86400) || manualStt.current.has(x.id)));
     if (!m) return;
     vBusy.current = true;
     const k = chat.jid + "|" + m.id;
@@ -91,13 +95,13 @@ export function ChatView(p: Props) {
       const path = await api.download(m.chat, m.id);
       const orig = (await api.transcribeAudio(path)).trim();
       if (!orig) { cachePut({ [k]: tx("(ses anlaşılamadı)") }); setTrs((p) => ({ ...p, [k]: tx("(ses anlaşılamadı)") })); return; }
-      const out = await translateBatch(runAi, [{ k, text: orig }], tx("Türkçe"));
-      const tr = (out[k] || "").trim();
+      const out = xl.on ? await translateBatch(runAi, [{ k, text: orig }], tx("Türkçe")) : {};
+      const tr = ((out as Record<string, string>)[k] || "").trim();
       const val = "🎙 " + orig + (tr && tr.toLowerCase() !== orig.toLowerCase() ? "\n→ " + tr : "");
       cachePut({ [k]: val }); setTrs((p) => ({ ...p, [k]: val }));
     })().catch((e) => { vFail.current.add(m.id); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: tx("Sesli mesaj çevrilemedi:") + String(e).slice(0, 120) })); } })
       .finally(() => { vBusy.current = false; setTrs((p) => ({ ...p })); });
-  }, [xl.on, messages, trs]); // eslint-disable-line
+  }, [xl.on, messages, trs, sttTick]); // eslint-disable-line
   const autoDetect = async () => {
     setXlBusy(tx("Algılanıyor…"));
     try {
@@ -336,7 +340,7 @@ export function ChatView(p: Props) {
               <div key={m.id}>
                 {sep && <div className="daysep"><span>{day}</span></div>}
                 {divider && divider.chat === chat.jid && divider.id === m.id && <div className="unreaddiv"><span>{divider.n} {tx("okunmamış mesaj")}</span></div>}
-                <Bubble m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={xl.on ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
+                <Bubble m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={(xl.on || m.kind === "ptt" || m.kind === "audio") ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
                   selfJid={me} selfName={meName} groupedWithPrev={cont} onMenu={(mm, x, y) => setMenu({ m: mm, x, y })} />
               </div>
             );

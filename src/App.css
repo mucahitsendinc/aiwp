@@ -562,3 +562,4 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .snd-add{align-self:flex-start;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px dashed var(--line);color:var(--accent2);font-size:13.5px}.snd-add:hover{background:var(--hover)}
 .pinbar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--panel2);border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted)}.pinbar:hover{background:var(--hover)}
 .pin-t{flex:1;min-width:0;display:flex;flex-direction:column}.pin-t small{font-size:11px;color:var(--accent2)}.pin-t span{color:var(--text);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sttbtn{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11.5px;color:var(--accent2);opacity:.85;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.06)}.sttbtn:hover{opacity:1;background:rgba(255,255,255,.12)}

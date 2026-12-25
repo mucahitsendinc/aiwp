@@ -474,5 +474,8 @@
  "Hakkımda": "About",
  "Beni gruplara ekleyebilenler": "Who can add me to groups",
  "Okundu bilgisi (mavi tik)": "Read receipts (blue ticks)",
- "Beni arayabilenler": "Who can call me"
+ "Beni arayabilenler": "Who can call me",
+ "Yazıya çevir": "Transcribe",
+ "Gelen sesli mesajları otomatik yazıya çevir": "Automatically transcribe incoming voice messages",
+ "Whisper gerekir: ses klonu kurulumu (yerel) ya da OpenAI sağlayıcısı. Tek tek çevirmek için sesli mesajın altındaki 'Yazıya çevir' düğmesi yeter.": "Needs Whisper: the voice clone install (local) or an OpenAI provider. To transcribe one message, use the 'Transcribe' button under it."
 }
