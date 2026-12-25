@@ -6,6 +6,8 @@ import { useAiRunner } from "../ai";
 import { Icon } from "./Icon";
 import { THEMES, applyTheme, getTheme } from "../themes";
 import { on } from "../api";
+import { getVersion } from "@tauri-apps/api/app";
+import { checkUpdate } from "../updater";
 import { tx, getLang, setLang, LANGS } from "../i18n";
 
 const PRESETS: { label: string; p: Omit<Provider, "id"> }[] = [
@@ -29,6 +31,9 @@ const TABS = [
 
 export function Settings({ config, onChange, onClose, onLogout }: { config: AiConfig; onChange: (c: AiConfig) => void; onClose: () => void; onLogout: () => void }) {
   const [tab, setTab] = useState("general");
+  const [updMsg, setUpdMsg] = useState("");
+  const [ver, setVer] = useState("");
+  useEffect(() => { getVersion().then(setVer).catch(() => {}); }, []);
   const [cfg, setCfg] = useState<AiConfig>(config);
   const [sel, setSel] = useState(config.active || config.providers[0]?.id || "");
   const [test, setTest] = useState("");
@@ -176,6 +181,9 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
         )}
         </>}
         {tab === "account" && <>
+        <h3>{tx("Uygulama sürümü")}</h3>
+        <p className="muted">AIWP {ver}</p>
+        <div className="row"><button onClick={async () => { setUpdMsg(tx("Denetleniyor…")); const r = await checkUpdate(); if (r) { setUpdMsg(tx("Yeni sürüm var: {0}", r.version)); window.dispatchEvent(new CustomEvent("update-found", { detail: r })); } else setUpdMsg(tx("Güncelsin ✓")); }}>{tx("Güncellemeleri denetle")}</button>{updMsg && <span className="muted">{updMsg}</span>}</div>
         <h3>Senkron</h3>
         <p className="muted">{tx("Rehberdeki kişi adları, etiketler, favoriler ve favori çıkartmalar telefondan yeniden çekilir.")}</p>
         <button onClick={async () => { setSync(tx("Senkronlanıyor…")); try { const ok = await api.resync(); setSync(ok ? tx("Tamamlandı") : tx("Kısmen tamamlandı, biraz sonra tekrar dene")); } catch (e) { setSync(tx("Hata:") + e); } }}>Telefondan yeniden senkronla</button> <button onClick={async () => { setSync(tx("İstek gönderildi…")); try { await api.requestHistory(); setSync(tx("Telefon geçmişi göndermeye başlayacak; birkaç dakika sürebilir")); } catch (e) { setSync(tx("Hata:") + e); } }}>{tx("Geçmişi yeniden iste")}</button> <span className="testres">{sync}</span>

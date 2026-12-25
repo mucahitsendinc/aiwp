@@ -528,5 +528,13 @@
  "Vazgeçildi, mesaj gönderilmedi.": "Cancelled, message not sent.",
  "Yazıya çevriliyor…": "Transcribing…",
  "Sesli mesajı gönder": "Send voice message",
- "Sohbetlerini okuyup arayabilir, \"X en son ne yazdı\", \"kim ne zaman şunu dedi\" gibi soruları cevaplayabilirim. Mesaj göndermemi istersen taslağı hazırlarım; sen onaylamadan hiçbir şey gitmez.": "I can read and search your chats and answer questions like \"what did X write last\" or \"who said this and when\". I never send messages, I only read."
+ "Sohbetlerini okuyup arayabilir, \"X en son ne yazdı\", \"kim ne zaman şunu dedi\" gibi soruları cevaplayabilirim. Mesaj göndermemi istersen taslağı hazırlarım; sen onaylamadan hiçbir şey gitmez.": "I can read and search your chats and answer questions like \"what did X write last\" or \"who said this and when\". I never send messages, I only read.",
+ "Yeni sürüm var: {0}": "New version available: {0}",
+ "Güncelle ve yeniden başlat": "Update and restart",
+ "Sonra": "Later",
+ "Güncelle": "Update",
+ "Uygulama sürümü": "App version",
+ "Denetleniyor…": "Checking…",
+ "Güncelsin ✓": "You're up to date ✓",
+ "Güncellemeleri denetle": "Check for updates"
 }

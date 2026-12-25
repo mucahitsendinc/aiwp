@@ -39,6 +39,8 @@ futures-util = "0.3.34"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "rustls", "multipart"] }
 tauri-plugin-dialog = "2.9.0"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

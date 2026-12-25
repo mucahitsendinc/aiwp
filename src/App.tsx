@@ -1,3 +1,4 @@
+import { UpdateBanner } from "./components/UpdateBanner";
 import { CallOverlay } from "./components/CallOverlay";
 import { playForChat, playReminder } from "./sounds";
 import { openCount } from "./todos";
@@ -641,6 +642,7 @@ export default function App() {
         );
       })()}
       <CallOverlay titleOf={titleOf} />
+      <UpdateBanner />
       {mcpOpen && <McpModal onClose={() => setMcpOpen(false)} />}
       {newGroup && <NewGroupModal chats={chats} onClose={() => setNewGroup(false)} onCreated={(jid) => { setNewGroup(false); refreshChats(); setView("chats"); setArchivedMode(false); setActive(jid); setFocusId(""); flash(tx("Grup oluşturuldu")); }} />}
       {starredOpen && <StarredModal titleOf={titleOf} onClose={() => setStarredOpen(false)} onOpen={(c, id) => { setView("chats"); setArchivedMode(false); setActive(c); setFocusId(id); }} />}

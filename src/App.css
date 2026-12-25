@@ -674,3 +674,8 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .aisend-to{display:flex;align-items:center;gap:6px;font-size:13px}.aisend-to select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
 .aisend textarea{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical;font:inherit}
 .aisend-b{display:flex;gap:8px;justify-content:flex-end}.aisend.sent,.aisend.cancelled,.aisend.error{flex-direction:row}
+
+/* Güncelleme şeridi */
+.upd-banner{position:fixed;left:84px;bottom:18px;z-index:1900;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--menu);border:1px solid var(--accent2);border-radius:14px;box-shadow:var(--shadow);max-width:420px}
+.upd-banner>svg{color:var(--accent2);flex:none}.upd-t{display:flex;flex-direction:column;min-width:0}.upd-t small{color:var(--muted);font-size:12px}
+.upd-bar{width:110px;height:6px;border-radius:3px;background:var(--chip);overflow:hidden}.upd-bar i{display:block;height:100%;background:var(--accent2);transition:width .2s}
