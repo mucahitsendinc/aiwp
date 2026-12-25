@@ -591,3 +591,4 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .dtp-colon{font-size:22px;padding-bottom:2px}
 .dtp-quick{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;justify-content:flex-end;max-width:130px}.dtp-quick button{font-size:12px;padding:3px 8px;border-radius:10px;background:var(--chip);color:var(--muted)}.dtp-quick button.on,.dtp-quick button:hover{background:var(--chipOn);color:var(--chipOnText)}
 .dtp-sum{display:flex;align-items:center;gap:8px;font-size:13px;background:color-mix(in srgb,var(--accent2) 14%,transparent);border-radius:10px;padding:8px 10px;flex-wrap:wrap}.dtp-sum span{flex:1;text-transform:capitalize}.dtp-sum small{color:var(--muted)}.dtp-sum.bad{background:rgba(239,68,68,.15)}.dtp-sum svg{color:var(--accent2)}
+.call-card{cursor:grab;user-select:none;touch-action:none}.call-card:active{cursor:grabbing}

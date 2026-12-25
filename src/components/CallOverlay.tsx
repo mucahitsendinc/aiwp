@@ -12,6 +12,17 @@ export function CallOverlay({ titleOf }: { titleOf: (jid: string) => string }) {
   const [call, setCall] = useState<Call | null>(null);
   const [note, setNote] = useState("");
   const ring = useRef(0);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => { try { return JSON.parse(localStorage.getItem("aiwp.callpos") || "null"); } catch { return null; } });
+  const cardRef = useRef<HTMLDivElement>(null);
+  const startDrag = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const el = cardRef.current; if (!el) return;
+    const r = el.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => setPos({ x: Math.max(0, Math.min(window.innerWidth - r.width, ev.clientX - dx)), y: Math.max(0, Math.min(window.innerHeight - r.height, ev.clientY - dy)) });
+    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); setPos((p) => { if (p) localStorage.setItem("aiwp.callpos", JSON.stringify(p)); return p; }); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+  };
   const ref = useRef<Call | null>(null); ref.current = call;
 
   // Zil sesi: gelen / giden aramada tekrarla
@@ -53,7 +64,7 @@ export function CallOverlay({ titleOf }: { titleOf: (jid: string) => string }) {
   const mm = String(Math.floor(call.secs / 60)).padStart(2, "0"), ss = String(call.secs % 60).padStart(2, "0");
   const status = call.phase === "incoming" ? (call.video ? tx("Görüntülü arama (yalnızca ses açılır)") : tx("Sesli arama")) : call.phase === "calling" ? tx("Aranıyor…") : call.phase === "ringing" ? tx("Çalıyor…") : call.phase === "connecting" ? tx("Bağlanıyor…") : `${mm}:${ss}`;
   return (
-    <div className="call-card">
+    <div className="call-card" ref={cardRef} onPointerDown={startDrag} onDoubleClick={() => { setPos(null); localStorage.removeItem("aiwp.callpos"); }} title={tx("Taşımak için sürükle")} style={pos ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto" } : undefined}>
       <Avatar name={call.name} id={call.peer} size={72} />
       <div className="call-name">{call.name}</div>
       <div className="call-status">{status}</div>
