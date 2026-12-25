@@ -54,7 +54,7 @@ export function ChatView(p: Props) {
   const [editMsg, setEditMsg] = useState<Msg | null>(null);
   const [addedTasks, setAddedTasks] = useState<Set<string>>(new Set());
   const [pins, setPins] = useState<Msg[]>([]); const [pinIdx, setPinIdx] = useState(0);
-  useEffect(() => { let ok = true; api.pinnedMessages(chat.jid).then((l) => { if (ok) setPins(l); }).catch(() => {}); return () => { ok = false; }; }, [chat.jid, messages]);
+  useEffect(() => { let ok = true; api.pinnedMessages(chat.jid).then((l) => { if (ok) setPins(l || []); }).catch(() => {}); return () => { ok = false; }; }, [chat.jid, messages]);
   const [dgOpen, setDgOpen] = useState(false);
   const runAi = useAiRunner();
   const [xl, setXlState] = useState<Xl>(() => getXl(chat.jid));

@@ -16,10 +16,10 @@ export const takeDue = <T extends { id: string; at: number }>(kind: "sched" | "r
 };
 export function presets(now = new Date()): { label: string; at: number }[] {
   const at = (d: Date, h: number, m = 0) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x.getTime(); };
-  const out: { label: string; at: number }[] = [{ label: "1 saat sonra", at: now.getTime() + 3600e3 }];
+  const out: { label: string; at: number }[] = [{ label: tx("1 saat sonra"), at: now.getTime() + 3600e3 }];
   const eve = at(now, 18); if (eve > now.getTime() + 600e3) out.push({ label: tx("Bu akşam 18:00"), at: eve });
   const tm = new Date(now); tm.setDate(tm.getDate() + 1); out.push({ label: tx("Yarın 09:00"), at: at(tm, 9) });
-  const mon = new Date(now); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7)); out.push({ label: "Pazartesi 09:00", at: at(mon, 9) });
+  const mon = new Date(now); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7)); out.push({ label: tx("Pazartesi 09:00"), at: at(mon, 9) });
   return out;
 }
 export const fmtAt = (t: number) => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

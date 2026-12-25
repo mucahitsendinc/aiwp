@@ -1,3 +1,4 @@
+import { DateTimePicker } from "./DateTimePicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Avatar } from "./Avatar";
@@ -40,12 +41,12 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const [panel, setPanel] = useState<"" | "emoji" | "stickers">("");
   const [apOpen, setApOpen] = useState(false);
   const [schedOpen, setSchedOpen] = useState(false);
-  const [custom, setCustom] = useState("");
+  const [customAt, setCustomAt] = useState<number | null>(null);
   const [pending, setPending] = useState<Sched[]>([]);
   useEffect(() => { const f = () => setPending(listSched(chat)); f(); window.addEventListener("sched-changed", f); return () => window.removeEventListener("sched-changed", f); }, [chat]);
   const doSched = (at: number) => {
     const t = draft.trim(); if (!t || at <= Date.now()) return;
-    addSched(chat, t, at); setDraft(""); setSchedOpen(false); setCustom("");
+    addSched(chat, t, at); setDraft(""); setSchedOpen(false); setCustomAt(null);
     window.dispatchEvent(new CustomEvent("toast", { detail: tx("Zamanlandı:") + fmtAt(at) + tx("(uygulama açıkken gönderilir)") }));
   };
   const runAi = useAiRunner();
@@ -331,10 +332,13 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
       )}
       {schedOpen && (
         <div className="popover schedpop">
-          <b>{tx("Zamanlı gönder")}</b>
+          <div className="sp-head"><Icon name="clock" size={18} /><b>{tx("Zamanlı gönder")}</b><button className="icon" onClick={() => setSchedOpen(false)}><Icon name="x" size={16} /></button></div>
           {draft.trim() ? <>
-            <div className="schedbtns">{presets().map((p) => <button key={p.label} onClick={() => doSched(p.at)}>{p.label}<small>{fmtAt(p.at)}</small></button>)}</div>
-            <div className="row"><input type="datetime-local" value={custom} onChange={(e) => setCustom(e.target.value)} /><button className="pill" disabled={!custom} onClick={() => doSched(new Date(custom).getTime())}>{tx("Zamanla")}</button></div>
+            <div className="sp-prev">{draft.trim().slice(0, 90)}</div>
+            <div className="schedbtns">{presets().map((p) => <button key={p.label} onClick={() => doSched(p.at)}><span>{p.label}</span><small>{fmtAt(p.at)}</small></button>)}</div>
+            <div className="sp-sep"><span>{tx("ya da özel zaman seç")}</span></div>
+            <DateTimePicker value={customAt} onChange={setCustomAt} />
+            <button className="pill sp-go" disabled={!customAt || customAt <= Date.now()} onClick={() => customAt && doSched(customAt)}><Icon name="send" size={16} /> {tx("Zamanla")}</button>
           </> : <p className="muted">{tx("Zamanlamak için önce mesajı yaz.")}</p>}
           {pending.length > 0 && <><div className="ip-h">{tx("Bu sohbette bekleyenler")}</div>
             {pending.map((s) => <div key={s.id} className="schedrow"><span><b>{fmtAt(s.at)}</b> {s.text.slice(0, 60)}</span><button className="icon" title={tx("İptal")} onClick={() => removeSched(s.id)}><Icon name="x" size={16} /></button></div>)}</>}

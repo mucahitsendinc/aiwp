@@ -488,5 +488,12 @@
  "Çalıyor…": "Ringing…",
  "Reddet": "Decline",
  "Kabul et": "Accept",
- "Sustur": "Mute"
+ "Sustur": "Mute",
+ "Geçmiş bir zaman": "A time in the past",
+ "{0} dk sonra": "in {0} min",
+ "{0} sa {1} dk sonra": "in {0} h {1} min",
+ "{0} gün sonra": "in {0} days",
+ "ya da özel zaman seç": "or pick a custom time",
+ "1 saat sonra": "In 1 hour",
+ "Pazartesi 09:00": "Monday 09:00"
 }
