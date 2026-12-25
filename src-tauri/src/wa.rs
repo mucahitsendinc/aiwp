@@ -358,6 +358,10 @@ fn handle_history(app: &AppHandle, state: &AppState, h: &wa::HistorySync) {
                 msg,
                 false,
             );
+            // Geçmiş senkronundaki yıldız bilgisi (telefonda yıldızlı mesajlar).
+            if w.starred.unwrap_or(false) {
+                state.db.star_sync(&state.db.canon_chat(&jid.to_string()), key.id.as_deref().unwrap_or(""), true);
+            }
         }
     }
     let _ = app.emit("wa://chats-changed", ());
@@ -463,7 +467,7 @@ async fn run(app: AppHandle, state: Arc<AppState>) -> Result<(), Box<dyn std::er
                                 let sender = user_of(&r.source.sender.to_string()).to_string();
                                 let me = [user_of(&state.me.read().unwrap()).to_string(), state.me_lid.read().unwrap().clone()];
                                 for id in &r.message_ids {
-                                    let eff = state.db.group_receipt(&chat, id.as_ref(), &sender, st, &me);
+                                    let eff = state.db.group_receipt(&chat, id.as_ref(), &sender, st, r.timestamp.as_secs(), &me);
                                     if eff > 0 { state.db.set_status(&chat, id.as_ref(), eff); }
                                 }
                             } else {

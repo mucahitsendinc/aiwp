@@ -111,6 +111,7 @@ export const api = {
   setUrgency: (chat: string, score: number, reason: string) => invoke<void>("set_urgency", { chat, score, reason }),
   setMyPicture: (path: string) => invoke<void>("set_my_picture", { path }),
   saveMedia: (src: string, place: string, name: string) => invoke<string>("save_media", { src, place, name }),
+  messageReceipts: (chat: string, id: string) => invoke<{ name: string; delivered: number; read: number }[]>("message_receipts", { chat, id }),
   thumb: (path: string, size = 480) => invoke<string>("thumb", { path, size }),
   fileStats: (paths: string[]) => invoke<{ path: string; name: string; size: number }[]>("file_stats", { paths }),
   copyFile: (src: string, dst: string) => invoke<void>("copy_file", { src, dst }),

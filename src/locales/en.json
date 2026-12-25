@@ -501,5 +501,9 @@
  "Kime": "To",
  "Ses klonu": "Voice clone",
  "Yapay zekâ": "AI",
- "Hesap": "Account"
+ "Hesap": "Account",
+ "Okuyan": "Read by",
+ "Okudu": "Read",
+ "Not": "Note",
+ "Kimin okuduğu yalnızca uygulama açıkken gelen makbuzlardan bilinir; telefon bu bilgiyi sonradan aktarmaz.": "Who read it is only known from receipts that arrive while the app is open; the phone does not transfer them later."
 }

@@ -611,7 +611,16 @@ export default function App() {
           draft={draftsRef.current[chat.jid] || ""} setDraft={(s, silent) => setDraftFor(chat.jid, s, silent)}
           digest={digest && digest.chat === chat.jid ? digest : null} onDigestClose={() => { digestRun.current++; setDigest(null); }} urgency={chat.urgency} urgencyReason={chat.urgency_reason} onClearUrgency={() => done(api.setUrgency(chat.jid, 0, ""))} unreadAtOpen={openUnread.chat === chat.jid ? openUnread.n : 0} members={memberNames} groupMembers={groupInfo && groupInfo.jid === chat.jid ? groupInfo.info.members : undefined} onOpenInfo={() => { setInfoOpen(true); }} quoteName={quoteName} fmt={fmt}
           onChatMenu={openChatMenu} onForward={setForwarding}
-          onInfo={(m) => setInfo({ title: tx("Mesaj bilgisi"), lines: [[tx("Gönderen"), who(m).name], [tx("Zaman"), new Date(m.ts * 1000).toLocaleString("tr-TR")], [tx("Tür"), m.kind], [tx("Durum"), m.from_me ? [tx("Gönderiliyor"), tx("Gönderildi"), tx("İletildi"), tx("Okundu")][Math.max(0, m.status)] || tx("Hata") : tx("Alındı")]] })} />
+          onInfo={(m) => { const base: [string, string][] = [[tx("Gönderen"), who(m).name], [tx("Zaman"), new Date(m.ts * 1000).toLocaleString("tr-TR")], [tx("Tür"), m.kind], [tx("Durum"), m.from_me ? [tx("Gönderiliyor"), tx("Gönderildi"), tx("İletildi"), tx("Okundu")][Math.max(0, m.status)] || tx("Hata") : tx("Alındı")]];
+            setInfo({ title: tx("Mesaj bilgisi"), lines: base });
+            if (m.from_me && m.chat.endsWith("@g.us")) api.messageReceipts(m.chat, m.id).then((rows) => {
+              const tm = (t: number) => new Date(t * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+              const rd = rows.filter((r) => r.read), dl = rows.filter((r) => !r.read && r.delivered), pe = rows.filter((r) => !r.delivered);
+              const lines: [string, string][] = [...base, [tx("Okuyan"), `${rd.length} / ${rows.length}`], ...rd.map((r) => [r.name, tx("Okudu") + " " + tm(r.read)] as [string, string]), ...dl.map((r) => [r.name, tx("İletildi") + " " + tm(r.delivered)] as [string, string]), ...pe.map((r) => [r.name, "—"] as [string, string])];
+              if (!rows.length) lines.push([tx("Not"), tx("Kimin okuduğu yalnızca uygulama açıkken gelen makbuzlardan bilinir; telefon bu bilgiyi sonradan aktarmaz.")]);
+              setInfo({ title: tx("Mesaj bilgisi"), lines });
+            }).catch(() => {});
+          }} />
       ) : view === "updates" ? (
         <UpdatesHome mine={myStatus} me={me} onView={setStatusOpen} onPosted={() => setUpdKey((k) => k + 1)} />
       ) : (

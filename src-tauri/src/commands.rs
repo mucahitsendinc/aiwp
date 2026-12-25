@@ -1291,6 +1291,22 @@ pub async fn set_my_picture(app: AppHandle, st: St<'_>, path: String) -> R<()> {
     Ok(())
 }
 
+#[derive(serde::Serialize)]
+pub struct ReceiptRow { pub name: String, pub delivered: i64, pub read: i64 }
+
+/// Grup mesajında kim iletildi/okudu bilgisi (yalnızca bu uygulama açıkken gelen makbuzlar bilinir).
+#[tauri::command]
+pub async fn message_receipts(st: St<'_>, chat: String, id: String) -> R<Vec<ReceiptRow>> {
+    let chat = st.db.canon_chat(&chat);
+    let me = [crate::wa::user_of(&st.me.read().unwrap()).to_string(), st.me_lid.read().unwrap().clone()];
+    let mut rows: Vec<ReceiptRow> = st.db.receipt_details(&chat, &id, &me).into_iter().map(|(u, d, r)| {
+        let jid = format!("{u}@s.whatsapp.net");
+        ReceiptRow { name: crate::wa::label_of(&st, &jid), delivered: d, read: r }
+    }).collect();
+    rows.sort_by(|a, b| b.read.cmp(&a.read).then(b.delivered.cmp(&a.delivered)).then(a.name.cmp(&b.name)));
+    Ok(rows)
+}
+
 /// Sohbette küçük görünen resimler için önbellekli küçük önizleme üretir (orijinali çözmek yavaş ve bellek yiyor).
 #[tauri::command]
 pub async fn thumb(st: St<'_>, path: String, size: Option<u32>) -> R<String> {
