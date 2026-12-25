@@ -552,3 +552,11 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .ctx-fly.flip::before{left:auto;right:-8px}
 @keyframes flyin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 .ctx-fly.flip{animation-name:flyinl}@keyframes flyinl{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+
+/* Bildirim sesleri */
+.snd-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 2px;font-size:14px}
+.snd-row select,.snd select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.snd-pick{display:flex;align-items:center;gap:6px}.snd-row input[type=range]{width:160px;accent-color:var(--accent2)}
+.snd-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.snd-item{display:flex;align-items:center;gap:8px;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:14px}.snd-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snd-add{align-self:flex-start;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px dashed var(--line);color:var(--accent2);font-size:13.5px}.snd-add:hover{background:var(--hover)}

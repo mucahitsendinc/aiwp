@@ -1,3 +1,4 @@
+import { SoundSettings } from "./SoundSettings";
 import { useEffect, useState } from "react";
 import { api, fileUrl, type AiConfig, type Provider } from "../api";
 import { useAiRunner } from "../ai";
@@ -87,8 +88,9 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
             </button>
           ))}
         </div>
+        <SoundSettings />
         <h3>{tx("Ses klonu: kendi sesinle yabancı dilde konuş")}</h3>
-        <p className="muted">{tx("Çeviri modundayken sesli mesaj kaydettiğinde ses yazıya çevrilir, seçilen dile çevrilir ve")} <b>senin sesinle</b> {tx("okunup gönderilir. Her şey bilgisayarında çalışır (XTTS + Whisper); yaklaşık 4–5 GB indirir.")}</p>
+        <p className="muted">{tx("Çeviri modundayken sesli mesaj kaydettiğinde ses yazıya çevrilir, seçilen dile çevrilir ve")} <b>{tx("senin sesinle")}</b> {tx("okunup gönderilir. Her şey bilgisayarında çalışır (XTTS + Whisper); yaklaşık 4–5 GB indirir.")}</p>
         <div className="row" style={{ flexWrap: "wrap" }}>
           <button disabled={tts.installing || tts.installed} onClick={() => { setTtsLog([]); setTts({ ...tts, installing: true }); api.ttsInstall().catch((e) => setTtsLog((l) => [...l, "✖ " + e])).finally(refreshTts); }}>{tts.installed ? tx("Kurulu ✓") : tts.installing ? "Kuruluyor…" : tx("1) Kur (≈4–5 GB)")}</button>
           <span className="testres">{tts.installed ? "" : tx("Python ve ffmpeg gerekir; eksikse otomatik kurmayı dener. İlk kurulum 10–20 dk sürebilir.")}</span>

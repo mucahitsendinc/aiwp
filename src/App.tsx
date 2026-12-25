@@ -1,3 +1,4 @@
+import { playForChat, playReminder } from "./sounds";
 import { openCount } from "./todos";
 import { TodoPane } from "./components/TodoPane";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -277,6 +278,7 @@ export default function App() {
         try { await api.sendText(s.chat, s.text); flashRef.current(tx("Zamanlanmış mesaj gönderildi")); } catch (e) { flashRef.current(tx("Zamanlanmış mesaj gönderilemedi:") + e); }
       }
       for (const r of takeDue<Remind>("remind")) {
+        playReminder();
         flashRef.current(tx("⏰ Hatırlatma:") + r.text.slice(0, 80));
         try { new Notification(tx("Hatırlatma"), { body: r.text.slice(0, 120) }); } catch { /* izin yok */ }
         window.dispatchEvent(new CustomEvent("remind-due", { detail: r }));
@@ -310,6 +312,10 @@ export default function App() {
       on<{ chat: string }>("wa://chat-updated", (p) => { debounced(); if (p.chat === activeRef.current) { refreshMessages(); if (document.hasFocus()) api.markRead(p.chat); } }),
       on<Msg>("wa://message", (m) => {
         if (m.chat === activeRef.current) refreshMessages();
+        if (!m.from_me && Date.now() / 1000 - m.ts < 90 && !m.chat.startsWith("status@") && !m.chat.endsWith("@newsletter")) {
+          const cc = chatsRef.current.find((x) => x.jid === m.chat);
+          if (!(m.chat === activeRef.current && document.hasFocus())) playForChat(m.chat, m.chat.endsWith("@g.us"), !!cc && cc.muted_until > Date.now() / 1000 || (!!cc && cc.muted_until === -1));
+        }
         const apc = apRef.current[m.chat];
         if (apc?.on && !m.chat.endsWith("@g.us") && !m.chat.includes("@newsletter") && !m.chat.startsWith("status@")) {
           if (m.from_me) { if (Date.now() - (apSentAt.current.get(m.chat) || 0) > 20000) setAp(m.chat, { pausedUntil: Date.now() + 10 * 60000 }); }

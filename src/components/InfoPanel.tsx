@@ -17,7 +17,10 @@ type Props = {
 
 const nameOfMember = (m: Member) => (m.name && m.saved ? m.name : m.phone ? formatPhone(m.phone) : m.name || "Bilinmeyen numara");
 
+import { loadSnd, setChatSound, playSound, soundName } from "../sounds";
+import { SoundOptions } from "./SoundSettings";
 export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onOpenChat, onChanged, titleOf, onMute, onFavorite }: Props) {
+  const [snd, setSnd] = useState(loadSnd());
   const [common, setCommon] = useState<CommonGroup[]>([]);
   const [media, setMedia] = useState<Msg[]>([]);
   const [tab, setTab] = useState<"" | "media" | "docs" | "links">("");
@@ -129,6 +132,10 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
               <option value="0">{tx("Hayır")}</option><option value="8">8 saat</option><option value="w">1 hafta</option><option value="a">{tx("Her zaman")}</option>
             </select>
           </div>
+          <div className="ip-row static"><Icon name="mic" size={20} /><span>{tx("Bildirim sesi")}</span>
+            <select value={snd.chats[chat.jid] || "default"} onChange={(e) => { setChatSound(chat.jid, e.target.value); setSnd(loadSnd()); if (e.target.value !== "off" && e.target.value !== "default") playSound(e.target.value); }}>
+              <option value="default">{tx("Varsayılan")} ({soundName(snd, snd.def)})</option><option value="off">{tx("Kapalı")}</option><SoundOptions cfg={snd} />
+            </select></div>
           <button className="ip-row" onClick={onFavorite}><Icon name="star" size={20} fill={!!chat.favorite} style={chat.favorite ? { color: "#f5b942" } : undefined} /><span>{chat.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle")}</span><em>{chat.favorite ? tx("Evet") : ""}</em></button>
         </div>
 
