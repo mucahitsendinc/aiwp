@@ -506,6 +506,8 @@ async fn run(app: AppHandle, state: Arc<AppState>) -> Result<(), Box<dyn std::er
                         state.db.upsert_chat_meta(&u.jid.to_string(), None, None, Some(u.action.pinned.unwrap_or(false)), None, None, None);
                         let _ = app.emit("wa://chats-changed", ());
                     }
+                    Event::IncomingCall(c) => { crate::call::on_incoming(&app, &state, (**c).clone()); }
+                    Event::MissedCall(m) => { let _ = app.emit("wa://call", serde_json::json!({"kind": "missed", "from": format!("{:?}", m)})); }
                     Event::StarUpdate(u) => {
                         let chat = state.db.canon_chat(&u.chat_jid.to_string());
                         state.db.star_sync(&chat, &u.message_id, u.action.starred.unwrap_or(false));

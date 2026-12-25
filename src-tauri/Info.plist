@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Sesli mesaj kaydetmek için mikrofona erişim gerekir.</string>
+  <string>Sesli mesaj kaydetmek ve sesli arama yapmak için mikrofona erişim gerekir.</string>
 </dict>
 </plist>

@@ -297,6 +297,7 @@ export function ChatView(p: Props) {
           {chat.is_group && members.length > 0 && !isTyping ? <MemberLine names={members} /> : <div className={"sub" + (isTyping ? " typingnow" : "")}>{isTyping ? subtitle : subtitle}</div>}
         </div>
         <div className="actions">
+          {!chat.is_group && chat.jid.endsWith("@s.whatsapp.net") || chat.jid.endsWith("@lid") ? <button className="icon" title={tx("Sesli ara")} onClick={() => window.dispatchEvent(new CustomEvent("call-start", { detail: { chat: chat.jid } }))}><Icon name="phone" size={20} /></button> : null}
           <button className={"icon" + (xl.on ? " on" : "")} title={tx("Çeviri modu: ortak dilde konuş")} onClick={() => setXlOpen((v) => !v)}><Icon name="globe" size={21} /></button>
           <button className="icon" title={tx("Bu sohbeti AI sohbetinde özetle")} onClick={() => onAiAction("summary")}><Icon name="sparkles" size={21} /></button>
           {xlOpen && (

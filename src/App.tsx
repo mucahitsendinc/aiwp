@@ -1,3 +1,4 @@
+import { CallOverlay } from "./components/CallOverlay";
 import { playForChat, playReminder } from "./sounds";
 import { openCount } from "./todos";
 import { TodoPane } from "./components/TodoPane";
@@ -619,6 +620,7 @@ export default function App() {
             onMute={(ms) => done(api.mute(pc.jid, ms))} onFavorite={() => done(api.setFavorite(pc.jid, !pc.favorite))} />
         );
       })()}
+      <CallOverlay titleOf={titleOf} />
       {mcpOpen && <McpModal onClose={() => setMcpOpen(false)} />}
       {newGroup && <NewGroupModal chats={chats} onClose={() => setNewGroup(false)} onCreated={(jid) => { setNewGroup(false); refreshChats(); setView("chats"); setArchivedMode(false); setActive(jid); setFocusId(""); flash(tx("Grup oluşturuldu")); }} />}
       {starredOpen && <StarredModal titleOf={titleOf} onClose={() => setStarredOpen(false)} onOpen={(c, id) => { setView("chats"); setArchivedMode(false); setActive(c); setFocusId(id); }} />}

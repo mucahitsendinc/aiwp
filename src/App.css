@@ -564,3 +564,12 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .pin-t{flex:1;min-width:0;display:flex;flex-direction:column}.pin-t small{font-size:11px;color:var(--accent2)}.pin-t span{color:var(--text);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sttbtn{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11.5px;color:var(--accent2);opacity:.85;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.06)}.sttbtn:hover{opacity:1;background:rgba(255,255,255,.12)}
 .chat.droptarget{outline:2px dashed var(--accent2);outline-offset:-3px;background:var(--sel)}
+
+/* Sesli arama kartı */
+.call-card{position:fixed;right:18px;bottom:18px;z-index:2000;width:270px;background:var(--menu);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.55);padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:ippop2 .22s ease-out}
+@keyframes ippop2{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.call-name{font-size:18px;font-weight:600;margin-top:6px;text-align:center}.call-status{color:var(--muted);font-size:14px}
+.call-btns{display:flex;gap:22px;margin-top:14px}
+.call-b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--text)}.call-b.on{background:var(--accent2);color:var(--onAccent)}
+.call-b.green{background:#22c55e;color:#fff}.call-b.red{background:#ef4444;color:#fff}.call-b.red svg{transform:rotate(135deg)}
+.call-note{position:fixed;right:18px;bottom:18px;z-index:2000;background:var(--menu);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:var(--shadow);font-size:14px}
