@@ -25,6 +25,7 @@ serde_json = "1"
 whatsapp-rust = { version = "0.9", features = ["voip"] }
 cpal = "0.15"
 async-channel = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 tokio = { version = "1.55.0", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "time"] }
 log = "0.4.35"
 rusqlite = { version = "0.43", features = ["bundled"] }

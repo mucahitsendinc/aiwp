@@ -79,13 +79,34 @@ fn http() -> reqwest::Client {
         .unwrap_or_default()
 }
 
+/// Parça sınırında bölünen çok baytlı (Türkçe vb.) karakterleri bir sonraki parçaya taşıyarak çözer.
+fn decode_utf8(pending: &mut Vec<u8>, chunk: &[u8]) -> String {
+    pending.extend_from_slice(chunk);
+    let mut out = String::new();
+    loop {
+        match std::str::from_utf8(pending) {
+            Ok(v) => { out.push_str(v); pending.clear(); break; }
+            Err(e) => {
+                let ok = e.valid_up_to();
+                out.push_str(std::str::from_utf8(&pending[..ok]).unwrap_or(""));
+                match e.error_len() {
+                    None => { pending.drain(..ok); break; } // eksik kuyruk: sonraki parçayı bekle
+                    Some(n) => { out.push('\u{FFFD}'); pending.drain(..ok + n); }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// SSE satırlarını ayrıştırıp `data:` yüklerini verir.
 async fn sse<F: FnMut(&str)>(resp: reqwest::Response, mut on_data: F) -> Result<(), String> {
     let mut stream = resp.bytes_stream();
     let mut buf = String::new();
+    let mut pend: Vec<u8> = Vec::new();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| e.to_string())?;
-        buf.push_str(&String::from_utf8_lossy(&chunk));
+        buf.push_str(&decode_utf8(&mut pend, &chunk));
         while let Some(i) = buf.find('\n') {
             let line: String = buf.drain(..=i).collect();
             if let Some(d) = line.trim().strip_prefix("data:") {
@@ -197,12 +218,14 @@ async fn run_cli(app: &AppHandle, req: &str, p: &Provider, system: &str, msgs: &
     let mut err = child.stderr.take().ok_or("stderr yok")?;
     let mut full = String::new();
     let mut buf = [0u8; 2048];
+    let mut pend: Vec<u8> = Vec::new();
     loop {
         let n = out.read(&mut buf).await.map_err(|e| e.to_string())?;
         if n == 0 {
             break;
         }
-        let t = String::from_utf8_lossy(&buf[..n]).to_string();
+        let t = decode_utf8(&mut pend, &buf[..n]);
+        if t.is_empty() { continue; }
         full.push_str(&t);
         emit(app, req, "delta", &t);
     }

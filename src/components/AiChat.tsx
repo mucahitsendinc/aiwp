@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type AiConfig, type ChatMsg } from "../api";
 import { Icon } from "./Icon";
+import { open } from "@tauri-apps/plugin-dialog";
 import { useAiRunner } from "../ai";
 import { tx } from "../i18n";
 
-type Item = { role: "user" | "assistant"; text: string; error?: boolean; tools?: string[] };
+type Item = { role: "user" | "assistant"; text: string; shown?: string; error?: boolean; tools?: string[] };
+type Att = { name: string; text: string };
 const KEY = "aiwp.aichat";
 
 const TOOLS = `Araçlar (yalnızca okuma):
@@ -40,13 +42,13 @@ export function AiChat({ config, onConfig, onSettings, seed, onClose }: { config
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(items.slice(-60))); end.current?.scrollIntoView({ block: "end" }); }, [items]);
   useEffect(() => { ta.current?.focus(); }, []);
 
-  async function ask(text: string) {
+  async function ask(text: string, shown?: string) {
     if (busy || !text.trim()) return;
     if (!config.active) { setItems((x) => [...x, { role: "assistant", text: tx("Önce bir yapay zekâ sağlayıcısı ekle."), error: true }]); return onSettings(); }
     setBusy(true); stopped.current = false;
     const base: ChatMsg[] = items.filter((i) => !i.error).slice(-16).map((i) => ({ role: i.role, content: i.text }));
     const convo: ChatMsg[] = [...base, { role: "user", content: text }];
-    setItems((x) => [...x, { role: "user", text }, { role: "assistant", text: "", tools: [] }]);
+    setItems((x) => [...x, { role: "user", text, shown }, { role: "assistant", text: "", tools: [] }]);
     const patch = (p: Partial<Item>) => setItems((x) => { const c = [...x]; c[c.length - 1] = { ...c[c.length - 1], ...p }; return c; });
     const tools: string[] = [];
     try {
@@ -74,7 +76,56 @@ export function AiChat({ config, onConfig, onSettings, seed, onClose }: { config
     // eslint-disable-next-line
   }, [seed]);
 
-  const send = () => { const t = input.trim(); if (!t) return; setInput(""); ask(t); };
+  const [atts, setAtts] = useState<Att[]>([]);
+  const [note, setNote] = useState("");
+  const flashNote = (s: string) => { setNote(s); setTimeout(() => setNote(""), 5000); };
+  const AUDIO = /\.(ogg|opus|mp3|m4a|wav|weba|webm|aac|flac)$/i;
+  const addFiles = async (paths: string[]) => {
+    for (const f of paths) {
+      const name = f.split(/[\\/]/).pop() || f;
+      try {
+        if (AUDIO.test(f)) { setNote(tx("Ses yazıya çevriliyor…")); const t = (await api.transcribeAudio(f)).trim(); setInput((v) => (v ? v + " " : "") + t); setNote(""); }
+        else { const t = await api.readDocText(f); setAtts((a) => [...a, { name, text: t }]); }
+      } catch (e) { flashNote(`${name}: ${String(e)}`); }
+    }
+  };
+  const pickFile = async () => { const sel = await open({ multiple: true }); if (sel) await addFiles(Array.isArray(sel) ? sel : [sel]); };
+  // Sesli mesaj: kaydet → yazıya çevir → yazı alanına ekle
+  const [rec, setRec] = useState<{ mr: MediaRecorder; stream: MediaStream; chunks: Blob[]; cancel: boolean; t0: number } | null>(null);
+  const [recSec, setRecSec] = useState(0);
+  useEffect(() => { if (!rec) return; const iv = setInterval(() => setRecSec(Math.floor((Date.now() - rec.t0) / 1000)), 250); return () => clearInterval(iv); }, [rec]);
+  const startRec = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const st = { mr, stream, chunks: [] as Blob[], cancel: false, t0: Date.now() };
+      mr.ondataavailable = (e) => e.data.size && st.chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop()); setRec(null);
+        if (st.cancel || !st.chunks.length) return;
+        const type = mr.mimeType || mime || "audio/mp4";
+        const ext = type.includes("ogg") ? "ogg" : type.includes("webm") ? "weba" : "m4a";
+        try {
+          setNote(tx("Ses yazıya çevriliyor…"));
+          const buf = new Uint8Array(await new Blob(st.chunks, { type }).arrayBuffer());
+          const path = await api.saveTemp(`ai-voice.${ext}`, Array.from(buf));
+          const t = (await api.transcribeAudio(path)).trim();
+          if (!t) throw new Error(tx("Ses anlaşılamadı"));
+          setInput((v) => (v ? v + " " : "") + t); setNote(""); ta.current?.focus();
+        } catch (e) { flashNote(String(e)); }
+      };
+      mr.start(); setRec(st); setRecSec(0);
+    } catch (e) { flashNote(tx("Mikrofona erişilemedi: ") + String(e)); }
+  };
+  const stopRec = (cancel: boolean) => { if (!rec) return; rec.cancel = cancel; if (rec.mr.state !== "inactive") rec.mr.stop(); else setRec(null); };
+  const send = () => {
+    const t = input.trim(); if (!t && !atts.length) return;
+    const q = t || tx("Ekli dosyaları incele ve özetle.");
+    const full = atts.length ? q + "\n\n" + atts.map((a) => `--- Ekli dosya: ${a.name} ---\n${a.text}\n--- Dosya sonu ---`).join("\n\n") : q;
+    const shown = atts.length ? q + "\n" + atts.map((a) => "📎 " + a.name).join("  ") : undefined;
+    setInput(""); setAtts([]); ask(full, shown);
+  };
   const setActive = (id: string) => { const c = { ...config, active: id }; onConfig(c); api.aiSetConfig(c); };
 
   return (
@@ -105,16 +156,27 @@ export function AiChat({ config, onConfig, onSettings, seed, onClose }: { config
           <div key={i} className={"msgrow " + (it.role === "user" ? "out" : "in")}>
             <div className={"bubble" + (it.error ? " aierr" : "")}>
               {it.tools && it.tools.length > 0 && <div className="aitools">{it.tools.map((t, j) => <span key={j}><Icon name="search" size={12} /> {t}</span>)}</div>}
-              <div className="aibody">{it.text || (busy && i === items.length - 1 ? <span className="typing"><i /><i /><i /></span> : "")}</div>
+              <div className="aibody">{(it.shown ?? it.text) || (busy && i === items.length - 1 ? <span className="typing"><i /><i /><i /></span> : "")}</div>
             </div>
           </div>
         ))}
         <div ref={end} />
       </div>
+      {(atts.length > 0 || note || rec) && (
+        <div className="aiatts">
+          {rec && <span className="aiatt rec"><i className="recdot" /> {tx("Kayıt")} {Math.floor(recSec / 60)}:{String(recSec % 60).padStart(2, "0")}</span>}
+          {atts.map((a, i) => <span key={i} className="aiatt"><Icon name="file" size={13} /> {a.name}<button onClick={() => setAtts((l) => l.filter((_, k) => k !== i))}><Icon name="x" size={12} /></button></span>)}
+          {note && <span className="aiatt note">{note}</span>}
+        </div>
+      )}
       <footer className="composer aicomposer">
+        {!rec && <button className="icon big" title={tx("Dosya ekle")} onClick={pickFile}><Icon name="clip" size={22} /></button>}
+        {rec ? <button className="icon big" title={tx("İptal")} onClick={() => stopRec(true)}><Icon name="trash" size={22} /></button> : null}
         <textarea ref={ta} rows={1} placeholder={tx("AI'a sor… (örn. Ali en son ne yazdı?)")} value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-        {busy ? <button className="send stop" onClick={() => { stopped.current = true; api.aiCancel(reqId.current); }}><Icon name="stop" size={16} fill /></button> : <button className="send" onClick={send}><Icon name="send" size={20} /></button>}
+        {rec ? <button className="send" title={tx("Bitir ve yazıya çevir")} onClick={() => stopRec(false)}><Icon name="check" size={20} /></button> : null}
+        {!rec && !input.trim() && !atts.length && !busy ? <button className="send" title={tx("Sesli mesaj")} onClick={startRec}><Icon name="mic" size={20} /></button> : null}
+        {busy ? <button className="send stop" onClick={() => { stopped.current = true; api.aiCancel(reqId.current); }}><Icon name="stop" size={16} fill /></button> : (!rec && (input.trim() || atts.length) ? <button className="send" onClick={send}><Icon name="send" size={20} /></button> : null)}
       </footer>
     </section>
   );

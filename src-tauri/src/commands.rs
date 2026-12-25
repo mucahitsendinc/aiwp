@@ -1291,6 +1291,47 @@ pub async fn message_receipts(st: St<'_>, chat: String, id: String) -> R<Vec<Rec
     Ok(rows)
 }
 
+/// AI sohbetine eklenen belgeden düz metin çıkarır (metin/kod, docx/xlsx/pptx, pdf için sistemdeki pdftotext).
+#[tauri::command]
+pub async fn read_doc_text(path: String) -> R<String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        use std::io::Read;
+        let ext = std::path::Path::new(&path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+        let mut text = match ext.as_str() {
+            "docx" | "pptx" | "xlsx" | "odt" => {
+                let f = std::fs::File::open(&path).map_err(|e| e.to_string())?;
+                let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+                let mut names: Vec<String> = (0..z.len()).filter_map(|i| z.by_index(i).ok().map(|f| f.name().to_string()))
+                    .filter(|n| n.ends_with(".xml") && (n.starts_with("word/document") || n.starts_with("ppt/slides/slide") || n.starts_with("xl/sharedStrings") || n == "content.xml")).collect();
+                names.sort();
+                let mut out = String::new();
+                for n in names {
+                    let mut xml = String::new();
+                    if let Ok(mut f) = z.by_name(&n) { let _ = f.read_to_string(&mut xml); }
+                    // etiketleri at; paragraf/satır/hücre sonlarını satır sonu yap
+                    let xml = xml.replace("</w:p>", "\n").replace("</a:p>", "\n").replace("</si>", "\n").replace("<w:tab/>", "\t");
+                    let mut in_tag = false;
+                    for ch in xml.chars() { match ch { '<' => in_tag = true, '>' => in_tag = false, c if !in_tag => out.push(c), _ => {} } }
+                    out.push('\n');
+                }
+                out.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+            }
+            "pdf" => {
+                let o = std::process::Command::new("pdftotext").args(["-layout", &path, "-"]).output()
+                    .map_err(|_| "PDF okumak için bilgisayarda 'pdftotext' (poppler) kurulu olmalı; şimdilik PDF'i metne çevirip ekleyebilirsin.".to_string())?;
+                String::from_utf8_lossy(&o.stdout).to_string()
+            }
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "mp4" | "mov" | "zip" | "rar" | "7z" | "exe" | "dmg" => return Err("Bu dosya türünün metni okunamıyor.".into()),
+            _ => {
+                let b = std::fs::read(&path).map_err(|e| e.to_string())?;
+                String::from_utf8_lossy(&b[..b.len().min(400_000)]).to_string()
+            }
+        };
+        if text.chars().count() > 60_000 { text = text.chars().take(60_000).collect::<String>() + "\n…(kısaltıldı)"; }
+        Ok(text)
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// Sohbette küçük görünen resimler için önbellekli küçük önizleme üretir (orijinali çözmek yavaş ve bellek yiyor).
 #[tauri::command]
 pub async fn thumb(st: St<'_>, path: String, size: Option<u32>) -> R<String> {

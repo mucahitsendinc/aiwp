@@ -516,5 +516,13 @@
  "Seç": "Select",
  "{0} seçildi": "{0} selected",
  "{0} mesajı ilet": "Forward {0} messages",
- "{0} mesaj iletildi": "{0} messages forwarded"
+ "{0} mesaj iletildi": "{0} messages forwarded",
+ "Ses yazıya çevriliyor…": "Transcribing voice…",
+ "Ses anlaşılamadı": "Could not understand the audio",
+ "Mikrofona erişilemedi: ": "Microphone unavailable: ",
+ "Dosya ekle": "Attach file",
+ "Bitir ve yazıya çevir": "Finish and transcribe",
+ "Sesli mesaj": "Voice message",
+ "Kayıt": "Recording",
+ "Ekli dosyaları incele ve özetle.": "Review and summarize the attached files."
 }

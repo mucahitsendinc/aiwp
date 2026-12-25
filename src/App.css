@@ -654,3 +654,7 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .msgrow.selmode *{user-select:none}
 .msgrow.out .selbox{margin-right:auto}
 .msgrow.selmode .more{display:none}
+.aiatts{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px 0;background:var(--panel)}
+.aiatt{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aiatt button{display:grid;place-items:center;color:var(--muted)}.aiatt.note{color:var(--muted);border-style:dashed}.aiatt.rec{color:var(--danger)}
+.recdot{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:pulse 1s infinite}
