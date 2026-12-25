@@ -1,0 +1,13 @@
+name: Feature request / Özellik isteği
+description: Suggest an idea / Fikir öner
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like? / Ne istiyorsun?, description: "Which problem does it solve?" }
+    validations: { required: true }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options: [{ label: "I'd like to work on this / Üzerinde çalışmak isterim" }]

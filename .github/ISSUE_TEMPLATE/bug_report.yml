@@ -1,0 +1,18 @@
+name: Bug report / Hata bildirimi
+description: Something is broken / Bir şey çalışmıyor
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened? / Ne oldu?, description: "Steps to reproduce, expected vs actual. Don't paste private chats or tokens." }
+    validations: { required: true }
+  - type: dropdown
+    id: os
+    attributes: { label: OS, options: [macOS (Apple Silicon), Windows 10, Windows 11, Other] }
+    validations: { required: true }
+  - type: input
+    id: ver
+    attributes: { label: App version / Uygulama sürümü, placeholder: "0.1.0" }
+  - type: textarea
+    id: logs
+    attributes: { label: Logs / Günlük (optional), render: shell }
