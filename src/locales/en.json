@@ -512,5 +512,9 @@
  "Metin çevriliyor": "Translating text",
  "Klonlanan sesinle okunuyor": "Speaking in your cloned voice",
  "sn": "s",
- "Yazıyı kopyala": "Copy text"
+ "Yazıyı kopyala": "Copy text",
+ "Seç": "Select",
+ "{0} seçildi": "{0} selected",
+ "{0} mesajı ilet": "Forward {0} messages",
+ "{0} mesaj iletildi": "{0} messages forwarded"
 }

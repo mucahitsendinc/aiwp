@@ -600,6 +600,12 @@ impl Db {
         if inserted == 0 {
             return;
         }
+        // Teşhis: aynı sohbet/gönderen/saniye ve aynı içerikle farklı kimlikli ikinci mesaj geldiyse kaydet.
+        if let Ok(other) = c.query_row(
+            "SELECT id FROM messages WHERE chat=?1 AND ts=?2 AND sender=?3 AND id<>?4 AND raw=?5 LIMIT 1",
+            params![m.chat, m.ts, m.sender, m.id, raw], |r| r.get::<_, String>(0)) {
+            eprintln!("[dup] aynı içerikli ikinci mesaj: chat={} yeni={} önceki={} tür={}", m.chat, m.id, other, m.kind);
+        }
         let preview = preview_of(m);
         let _ = c.execute(
             "UPDATE chats SET last_preview=CASE WHEN ?2>=last_ts THEN ?3 ELSE last_preview END,

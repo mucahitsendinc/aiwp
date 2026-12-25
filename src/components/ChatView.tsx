@@ -26,12 +26,17 @@ type Props = {
   urgency: number; urgencyReason: string; onClearUrgency: () => void;
   digest: { loading: boolean; summary: string; about_me: boolean; replies: string[]; tasks?: { text: string; from: string; msg: string }[]; err?: string } | null; onDigestClose: () => void;
   unreadAtOpen: number; members: string[]; groupMembers?: Member[]; onOpenInfo: () => void; quoteName: (m: Msg) => string; fmt: (s: string, rich?: boolean) => string;
-  onChatMenu: (c: Chat, x: number, y: number) => void; onForward: (m: Msg) => void; onInfo: (m: Msg) => void;
+  onChatMenu: (c: Chat, x: number, y: number) => void; onForward: (ms: Msg[]) => void; onInfo: (m: Msg) => void;
 };
 
 export function ChatView(p: Props) {
   const { unreadAtOpen, groupMembers, digest, onDigestClose, urgency, urgencyReason, onClearUrgency, members, onOpenInfo, quoteName, fmt, chat, title, subtitle, isTyping, messages, loaded, me, meName, focusId, who, onMore, hasMore, onRefresh, onAiAction, ap, onAp, draft, setDraft, onChatMenu, onForward, onInfo } = p;
   const box = useRef<HTMLDivElement>(null);
+  const [sel, setSel] = useState<Set<string> | null>(null);
+  useEffect(() => { setSel(null); }, [chat.jid]);
+  useEffect(() => { if (!sel) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSel(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [!!sel]); // eslint-disable-line
+  const togglePick = (id: string) => setSel((s) => { const n = new Set(s || []); n.has(id) ? n.delete(id) : n.add(id); return n.size ? n : null; });
+  const picked = () => messages.filter((x) => sel?.has(x.id) && !x.deleted);
   const inner = useRef<HTMLDivElement>(null);
   const [reply, setReply] = useState<Msg | null>(null);
   const [away, setAway] = useState(false);
@@ -280,7 +285,8 @@ export function ChatView(p: Props) {
     if (!m.deleted && !m.from_me) items.push({ label: tx("Yapılacaklara ekle"), icon: "checklist", onClick: () => { const ok = addTodo({ chat: m.chat, msgId: m.id, text: (m.text || tx("Mesaja bak")).slice(0, 200), from: m.sender_name || "" }); window.dispatchEvent(new CustomEvent("toast", { detail: ok ? tx("Yapılacaklara eklendi") : tx("Zaten ekli") })); } });
     if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
     if (m.kind === "sticker" && m.media_path) items.push({ label: tx("Favorilere ekle"), icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çıkartma favorilere eklendi") }))).catch(() => {}) });
-    if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward(m) });
+    if (!m.deleted) items.push({ label: tx("Seç"), icon: "check", onClick: () => setSel(new Set([m.id])) });
+    if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward([m]) });
     if (m.text) {
       items.push({ sep: true });
       items.push({ label: tx("AI ile açıkla"), icon: "sparkles", onClick: () => onAiAction("explain", m) });
@@ -324,6 +330,15 @@ export function ChatView(p: Props) {
           <button className="icon" title={tx("Menü")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>
         </div>
       </header>
+      {sel && (
+        <div className="selbar">
+          <button className="icon" title={tx("İptal")} onClick={() => setSel(null)}><Icon name="x" size={20} /></button>
+          <b>{tx("{0} seçildi", sel.size)}</b>
+          <span className="sp" />
+          <button className="pill" onClick={() => { const t = picked().filter((x) => x.text).map((x) => x.text).join("\n"); if (t) navigator.clipboard.writeText(t); setSel(null); }}><Icon name="copy" size={16} /> {tx("Kopyala")}</button>
+          <button className="pill primary" onClick={() => { const l = picked(); if (l.length) onForward(l); setSel(null); }}><Icon name="forward" size={16} /> {tx("İlet")}</button>
+        </div>
+      )}
       {pins.length > 0 && (
         <div className="pinbar" onClick={() => window.dispatchEvent(new CustomEvent("goto-msg", { detail: { id: pins[Math.min(pinIdx, pins.length - 1)].id } }))}>
           <Icon name="pin" size={15} />
@@ -357,7 +372,7 @@ export function ChatView(p: Props) {
               <div key={m.id}>
                 {sep && <div className="daysep"><span>{day}</span></div>}
                 {divider && divider.chat === chat.jid && divider.id === m.id && <div className="unreaddiv"><span>{divider.n} {tx("okunmamış mesaj")}</span></div>}
-                <Bubble m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={(xl.on || m.kind === "ptt" || m.kind === "audio") ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
+                <Bubble selecting={!!sel} picked={!!sel?.has(m.id)} onPick={() => togglePick(m.id)} m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={(xl.on || m.kind === "ptt" || m.kind === "audio") ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
                   selfJid={me} selfName={meName} groupedWithPrev={cont} onMenu={(mm, x, y) => setMenu({ m: mm, x, y })} />
               </div>
             );

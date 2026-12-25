@@ -102,7 +102,7 @@ export default function App() {
   const [, setDraftTick] = useState(0);
   const setDraftFor = (jid: string, s: string, silent?: boolean) => { draftsRef.current[jid] = s; if (!silent) setDraftTick((n) => n + 1); };
   const [chatMenu, setChatMenu] = useState<{ c: Chat; x: number; y: number } | null>(null);
-  const [forwarding, setForwarding] = useState<Msg | null>(null);
+  const [forwarding, setForwarding] = useState<Msg[] | null>(null);
   const [info, setInfo] = useState<{ title: string; lines: [string, string][] } | null>(null);
   const [toast, setToast] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
@@ -610,7 +610,7 @@ export default function App() {
           onAiAction={aiAction} ap={aps[chat.jid] || AP_DEFAULT} onAp={(p) => setAp(chat.jid, p)}
           draft={draftsRef.current[chat.jid] || ""} setDraft={(s, silent) => setDraftFor(chat.jid, s, silent)}
           digest={digest && digest.chat === chat.jid ? digest : null} onDigestClose={() => { digestRun.current++; setDigest(null); }} urgency={chat.urgency} urgencyReason={chat.urgency_reason} onClearUrgency={() => done(api.setUrgency(chat.jid, 0, ""))} unreadAtOpen={openUnread.chat === chat.jid ? openUnread.n : 0} members={memberNames} groupMembers={groupInfo && groupInfo.jid === chat.jid ? groupInfo.info.members : undefined} onOpenInfo={() => { setInfoOpen(true); }} quoteName={quoteName} fmt={fmt}
-          onChatMenu={openChatMenu} onForward={setForwarding}
+          onChatMenu={openChatMenu} onForward={(ms) => setForwarding(ms)}
           onInfo={(m) => { const base: [string, string][] = [[tx("Gönderen"), who(m).name], [tx("Zaman"), new Date(m.ts * 1000).toLocaleString("tr-TR")], [tx("Tür"), m.kind], [tx("Durum"), m.from_me ? [tx("Gönderiliyor"), tx("Gönderildi"), tx("İletildi"), tx("Okundu")][Math.max(0, m.status)] || tx("Hata") : tx("Alındı")]];
             setInfo({ title: tx("Mesaj bilgisi"), lines: base });
             if (m.from_me && m.chat.endsWith("@g.us")) api.messageReceipts(m.chat, m.id).then((rows) => {
@@ -646,8 +646,13 @@ export default function App() {
       {starredOpen && <StarredModal titleOf={titleOf} onClose={() => setStarredOpen(false)} onOpen={(c, id) => { setView("chats"); setArchivedMode(false); setActive(c); setFocusId(id); }} />}
       {settings && <Settings config={cfg} onChange={setCfg} onClose={() => setSettings(false)} onLogout={() => api.logout().then(() => setSettings(false))} />}
       {chatMenu && <Menu x={chatMenu.x} y={chatMenu.y} items={chatMenuItems(chatMenu.c)} onClose={() => setChatMenu(null)} />}
-      {forwarding && <ForwardDialog title={tx("Mesajı ilet")} preview={forwarding.text || forwarding.kind} chats={chats} titleOf={titleOf} onClose={() => setForwarding(null)}
-        onSend={(to) => { const m = forwarding; setForwarding(null); api.forward(m.chat, m.id, to).then(() => { flash(tx("Mesaj iletildi")); refreshChats(); }).catch((e) => flash(String(e))); }} />}
+      {forwarding && <ForwardDialog title={forwarding.length > 1 ? tx("{0} mesajı ilet", forwarding.length) : tx("Mesajı ilet")} preview={(forwarding[0].text || forwarding[0].kind) + (forwarding.length > 1 ? "  +" + (forwarding.length - 1) : "")} chats={chats} titleOf={titleOf} onClose={() => setForwarding(null)}
+        onSend={async (to) => {
+          const ms = [...forwarding].sort((a, b) => a.ts - b.ts); setForwarding(null);
+          const targets = Array.isArray(to) ? to : [to];
+          try { for (const t of targets) for (const m of ms) { await api.forward(m.chat, m.id, t); if (ms.length > 1) await new Promise((r) => setTimeout(r, 350)); } flash(ms.length > 1 ? tx("{0} mesaj iletildi", ms.length) : tx("Mesaj iletildi")); refreshChats(); }
+          catch (e) { flash(String(e)); }
+        }} />}
       {picker && <ForwardDialog title={picker.title} preview="" chats={picker.onePerson ? chats.filter((c) => !c.is_group) : chats} titleOf={titleOf} onClose={() => setPicker(null)} onSend={(to) => { const p = picker; setPicker(null); p.cb(to); }} />}
       {info && (
         <div className="modal" onClick={() => setInfo(null)} onKeyDown={(e) => e.key === "Escape" && setInfo(null)}>
@@ -681,7 +686,7 @@ export default function App() {
         const items = shown.filter((m) => (m.kind === "image" || m.kind === "video"));
         if (!items.length) return null;
         return <MediaViewer items={items} startId={viewerId} nameOf={(m) => who(m).name === "Sen" ? "Sen" : who(m).name} avatarJid={(m) => (m.from_me ? phoneOf(me) + "@s.whatsapp.net" : m.sender)}
-          onClose={() => setViewerId("")} onReply={(m) => window.dispatchEvent(new CustomEvent("reply-msg", { detail: { id: m.id } }))} onForward={setForwarding} onDelete={(m) => api.deleteLocal(m.chat, m.id).then(refreshMessages)} />;
+          onClose={() => setViewerId("")} onReply={(m) => window.dispatchEvent(new CustomEvent("reply-msg", { detail: { id: m.id } }))} onForward={(m) => setForwarding([m])} onDelete={(m) => api.deleteLocal(m.chat, m.id).then(refreshMessages)} />;
       })()}
       {lightbox && <div className="lightbox" onClick={() => setLightbox("")}><img src={lightbox} /></div>}
       {toast && <div className="toast global">{toast}</div>}

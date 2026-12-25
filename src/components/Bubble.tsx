@@ -166,7 +166,7 @@ function PollView({ m, text }: { m: Msg; text: string }) {
 
 type Props = {
   m: Msg; quoteName: string; fmt: (s: string, rich?: boolean) => string; showSender: boolean; senderName: string; senderSub: string; highlight: boolean; selfJid: string; selfName: string;
-  groupedWithPrev: boolean; onMenu: (m: Msg, x: number, y: number) => void; tr?: string;
+  groupedWithPrev: boolean; selecting?: boolean; picked?: boolean; onPick?: () => void; onMenu: (m: Msg, x: number, y: number) => void; tr?: string;
 };
 
 const thumbCache = new Map<string, string>();
@@ -181,7 +181,7 @@ function ThumbImg({ path, onClick }: { path: string; onClick: () => void }) {
   return <img className="media" src={src || undefined} style={src ? undefined : { minWidth: 220, minHeight: 160, background: "var(--panel2)" }} loading="lazy" decoding="async" onClick={onClick} onError={(e) => { if (src !== fileUrl(path)) e.currentTarget.src = fileUrl(path); }} />;
 }
 
-export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, senderName, senderSub, highlight, selfJid, selfName, groupedWithPrev, onMenu, tr }: Props) {
+export const Bubble = memo(function Bubble({ selecting, picked, onPick, m, quoteName, fmt, showSender, senderName, senderSub, highlight, selfJid, selfName, groupedWithPrev, onMenu, tr }: Props) {
   const reactions = parseReactions(m.reactions);
   const grouped = Object.entries(reactions.reduce<Record<string, number>>((a, r) => ((a[r.emoji] = (a[r.emoji] || 0) + 1), a), {}));
   const [copied, setCopied] = useState<"" | "t" | "i">("");
@@ -192,14 +192,17 @@ export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, send
   const openProfile = () => window.dispatchEvent(new CustomEvent("open-profile", { detail: { jid: m.sender } }));
 
   return (
-    <div id={"m-" + m.id} className={"msgrow " + (m.from_me ? "out" : "in") + (highlight ? " hl" : "") + (groupedWithPrev ? " cont" : "")}
+    <div id={"m-" + m.id} className={"msgrow " + (m.from_me ? "out" : "in") + (selecting ? " selmode" : "") + (picked ? " picked" : "") + (highlight ? " hl" : "") + (groupedWithPrev ? " cont" : "")}
+      onClickCapture={(e) => { if (selecting && !m.deleted) { e.preventDefault(); e.stopPropagation(); onPick?.(); } }}
       onDoubleClick={(e) => {
+        if (selecting) return;
         if ((e.target as HTMLElement).closest("a,button,input,video,.poll,.mention,.vp,.lightbox")) return;
         if (m.deleted) return;
         window.getSelection()?.removeAllRanges();
         window.dispatchEvent(new CustomEvent("reply-msg", { detail: { id: m.id } }));
       }}
       onContextMenu={(e) => { e.preventDefault(); onMenu(m, e.clientX, e.clientY); }}>
+      {selecting && <span className={"selbox" + (picked ? " on" : "")}>{picked && <Icon name="check" size={14} />}</span>}
       {showSender && !m.from_me && (
         <div className="avcol">{!groupedWithPrev && <button title={senderName} onClick={openProfile}><Avatar name={senderName} id={m.sender} size={32} /></button>}</div>
       )}
@@ -228,7 +231,7 @@ export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, send
         <div className="foot">{m.starred && <Icon name="star" size={11} fill className="fstar" />}{m.edited && <em className="fedit">{tx("düzenlendi")}</em>}<span>{fmtClock(m.ts)}</span>{tick}</div>
         {grouped.length > 0 && <div className="reacts">{grouped.map(([e, n]) => <span key={e}>{e}{n > 1 ? <i>{n}</i> : null}</span>)}</div>}
       </div>
-      {!m.deleted && (m.text || (m.kind === "image" && m.media_path)) && (
+      {!selecting && !m.deleted && (m.text || (m.kind === "image" && m.media_path)) && (
         <div className="hact">
           {m.kind === "image" && m.media_path && <button title={tx("Resmi kopyala")} onClick={() => { copyImage(fileUrl(m.media_path)).then(() => flashCopied("i")).catch(() => {}); }}><Icon name={copied === "i" ? "check" : "image"} size={15} /></button>}
           {m.text && m.kind !== "poll" && <button title={m.kind === "image" ? tx("Yazıyı kopyala") : tx("Kopyala")} onClick={() => { navigator.clipboard.writeText(m.text).then(() => flashCopied("t")).catch(() => {}); }}><Icon name={copied === "t" ? "check" : "copy"} size={15} /></button>}
