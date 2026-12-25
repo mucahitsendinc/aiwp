@@ -884,3 +884,58 @@ pub fn preview_of(m: &Msg) -> String {
         (false, false) => format!("{t} {}", m.text.chars().take(100).collect::<String>()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn db() -> Db {
+        let p = std::env::temp_dir().join(format!("aiwp-test-{}-{:?}.db", std::process::id(), std::thread::current().id()));
+        let _ = std::fs::remove_file(&p);
+        Db::open(&p).unwrap()
+    }
+    fn msg(id: &str, text: &str, ts: i64) -> Msg {
+        Msg { chat: "905550000001@s.whatsapp.net".into(), id: id.into(), sender: "905550000001@s.whatsapp.net".into(), sender_name: String::new(), from_me: false, ts,
+            kind: "text".into(), text: text.into(), quoted_id: String::new(), quoted_text: String::new(), quoted_sender: String::new(), mentions_me: false, deleted: false,
+            reactions: String::new(), status: 1, has_media: false, media_path: String::new(), edited: false, starred: false, pinned: false }
+    }
+
+    #[test]
+    fn fold_turkish() {
+        assert_eq!(fold("ÇALIŞIYORUM İĞÜŞÖ"), "caliSiyorum igusO".to_lowercase());
+        assert_eq!(fold("Çığ"), "cig");
+        assert_eq!(fold("ŞÖĞÜ İI ıi"), "sogu ii ii");
+    }
+
+    #[test]
+    fn insert_is_idempotent_and_searchable() {
+        let d = db();
+        d.insert_message(&msg("A1", "Yarın toplantı var", 1000), b"raw", false);
+        d.insert_message(&msg("A1", "Yarın toplantı var", 1000), b"raw", false);
+        d.insert_message(&msg("A2", "Başka şey", 1001), b"raw2", false);
+        assert_eq!(d.get_messages("905550000001@s.whatsapp.net", None, 50).len(), 2);
+        // FTS (>=3 karakter) ve kısa LIKE araması, Türkçe harf duyarsız
+        assert_eq!(d.search_messages("TOPLANTI", 10).len(), 1);
+        assert_eq!(d.search_messages("toplanti", 10).len(), 1);
+        assert_eq!(d.search_messages("yarın", 10).len(), 1);
+        assert_eq!(d.search_messages("ba", 10).len(), 1);
+        assert_eq!(d.search_messages("olmayan", 10).len(), 0);
+    }
+
+    #[test]
+    fn group_ticks_need_every_member() {
+        let d = db();
+        let grp = "120363000000000001@g.us";
+        d.set_group_members(grp, &[("111".into(), "111@s.whatsapp.net".into(), "111".into(), false), ("222".into(), "222@s.whatsapp.net".into(), "222".into(), false), ("999".into(), "999@s.whatsapp.net".into(), "999".into(), true)]);
+        let me = ["999".to_string(), String::new()];
+        assert_eq!(d.group_receipt(grp, "M1", "111", 3, 10, &me), 0, "tek kişi okuyunca durum yükselmemeli");
+        assert_eq!(d.group_receipt(grp, "M1", "222", 2, 11, &me), 2, "biri okudu biri iletildi: herkese iletildi (çift gri)");
+        assert_eq!(d.group_receipt(grp, "M1", "222", 3, 12, &me), 3, "herkes okuyunca mavi tik");
+        assert_eq!(d.group_receipt(grp, "M2", "111", 2, 10, &me), 0);
+        assert_eq!(d.group_receipt(grp, "M2", "222", 2, 10, &me), 2, "herkese iletilince çift tik");
+        assert_eq!(d.group_receipt(grp, "M3", "999", 3, 10, &me), 0, "kendi makbuzumuz sayılmaz");
+        let det = d.receipt_details(grp, "M1", &me);
+        assert_eq!(det.len(), 2);
+        assert!(det.iter().all(|(_, dl, rd)| *dl > 0 && *rd > 0));
+    }
+}

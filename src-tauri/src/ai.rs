@@ -287,3 +287,17 @@ pub async fn detect_cli() -> Vec<Provider> {
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::decode_utf8;
+    #[test]
+    fn utf8_split_across_chunks() {
+        let t = "Çalışıyorum ğüşiöı İĞÜŞ 😀 tamam";
+        for n in 1..6 {
+            let (mut p, mut o) = (Vec::new(), String::new());
+            for c in t.as_bytes().chunks(n) { o.push_str(&decode_utf8(&mut p, c)); }
+            assert_eq!(o, t, "parça boyutu {n}");
+        }
+    }
+}

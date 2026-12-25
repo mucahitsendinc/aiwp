@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 // Küçük, güvenli (HTML üretmeyen) Markdown çizici: başlık, kalın/italik, kod, liste, tablo, alıntı, bağlantı.
-const INLINE_SRC = /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(~~[^~\n]+?~~)|(\[[^\]\n]+\]\((?:https?:\/\/)[^)\s]+\))|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|(\*[^*\n]+?\*|(?<![\w])_[^_\n]+?_(?![\w]))/;
+const INLINE_SRC = /(`[^`\n]+`)|(\*\*(?:[^*\n]|\*(?!\*))+?\*\*|__[^_\n]+?__)|(~~[^~\n]+?~~)|(\[[^\]\n]+\]\((?:https?:\/\/)[^)\s]+\))|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|(\*[^*\n]+?\*|(?<![\w])_[^_\n]+?_(?![\w]))/;
 
 function inline(text: string, k = ""): ReactNode[] {
   const out: ReactNode[] = []; let last = 0, n = 0, m: RegExpExecArray | null;
