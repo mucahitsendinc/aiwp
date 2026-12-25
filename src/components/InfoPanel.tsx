@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { PersonaBox } from "./PersonaBox";
 import { Icon, type IconName } from "./Icon";
 import { Menu } from "./ContextMenu";
+import { tx } from "../i18n";
 
 type Action = { label: string; icon: IconName; danger?: boolean; onClick: () => void };
 type Props = {
@@ -48,7 +49,7 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
     setEditing(false);
   };
   const changePic = async () => {
-    const p = await open({ multiple: false, filters: [{ name: "Görsel", extensions: ["png", "jpg", "jpeg", "webp"] }] });
+    const p = await open({ multiple: false, filters: [{ name: tx("Görsel"), extensions: ["png", "jpg", "jpeg", "webp"] }] });
     if (typeof p === "string") api.groupSetPicture(chat.jid, p).catch(fail);
   };
   const members = (group?.members || []).filter((m) => !q || nameOfMember(m).toLowerCase().includes(q.toLowerCase()) || m.phone.includes(q));
@@ -62,22 +63,22 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
     <aside className="infopanel">
       <header>
         <button className="icon" onClick={onClose}><Icon name="x" size={20} /></button>
-        <b>{chat.is_group ? "Grup bilgisi" : "Kişi bilgisi"}</b>
+        <b>{chat.is_group ? tx("Grup bilgisi") : tx("Kişi bilgisi")}</b>
       </header>
       <div className="ip-scroll">
         <div className="ip-hero">
           <div className="ip-av"><Avatar name={title} id={chat.jid} size={170} />
-            {chat.is_group && group?.am_admin && <button className="ip-camera" onClick={changePic} title="Fotoğrafı değiştir"><Icon name="image" size={20} /></button>}
+            {chat.is_group && group?.am_admin && <button className="ip-camera" onClick={changePic} title={tx("Fotoğrafı değiştir")}><Icon name="image" size={20} /></button>}
           </div>
           {editing ? (
             <input className="ip-edit" autoFocus value={subject} onChange={(e) => setSubject(e.target.value)} onBlur={saveSubject}
               onKeyDown={(e) => { if (e.key === "Enter") saveSubject(); if (e.key === "Escape") { e.stopPropagation(); setEditing(false); } }} />
           ) : (
-            <h2>{title}{chat.is_group && group?.am_admin && <button className="icon" onClick={() => setEditing(true)} title="Adı düzenle"><Icon name="newchat" size={17} /></button>}</h2>
+            <h2>{title}{chat.is_group && group?.am_admin && <button className="icon" onClick={() => setEditing(true)} title={tx("Adı düzenle")}><Icon name="newchat" size={17} /></button>}</h2>
           )}
           {!chat.is_group && phone && <div className="ip-sub">{phone}</div>}
-          {chat.is_group && <div className="ip-sub">Grup · {group?.members.length ?? chat.phone ?? ""} üye</div>}
-          {chat.is_group && group?.creation_time ? <div className="ip-sub small">Oluşturulma: {fmtDay(group.creation_time)}</div> : null}
+          {chat.is_group && <div className="ip-sub">{tx("Grup ·")} {group?.members.length ?? chat.phone ?? ""} {tx("üye")}</div>}
+          {chat.is_group && group?.creation_time ? <div className="ip-sub small">{tx("Oluşturulma:")} {fmtDay(group.creation_time)}</div> : null}
         </div>
         {err && <div className="ip-err">{err}</div>}
 
@@ -85,56 +86,56 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
 
         {chat.is_group && group && (
           <div className="ip-card gset">
-            <div className="ip-h">Grup ayarları</div>
-            <div className="ip-row static"><Icon name="clock" size={20} /><span>Kaybolan mesajlar</span>
+            <div className="ip-h">{tx("Grup ayarları")}</div>
+            <div className="ip-row static"><Icon name="clock" size={20} /><span>{tx("Kaybolan mesajlar")}</span>
               <select disabled={!group.am_admin} value={String(group.ephemeral || 0)} onChange={(e) => api.groupSetOption(chat.jid, "ephemeral", Number(e.target.value)).then(onChanged).catch(fail)}>
-                {![0, 86400, 604800, 7776000].includes(group.ephemeral) && <option value={group.ephemeral}>Özel</option>}
-                <option value="0">Kapalı</option><option value="86400">24 saat</option><option value="604800">7 gün</option><option value="7776000">90 gün</option>
+                {![0, 86400, 604800, 7776000].includes(group.ephemeral) && <option value={group.ephemeral}>{tx("Özel")}</option>}
+                <option value="0">{tx("Kapalı")}</option><option value="86400">24 saat</option><option value="604800">{tx("7 gün")}</option><option value="7776000">{tx("90 gün")}</option>
               </select>
             </div>
-            <label className="ip-row static"><Icon name="lock" size={20} /><span>Yalnızca yöneticiler grup bilgisini düzenleyebilir</span>
+            <label className="ip-row static"><Icon name="lock" size={20} /><span>{tx("Yalnızca yöneticiler grup bilgisini düzenleyebilir")}</span>
               <input type="checkbox" disabled={!group.am_admin} checked={group.locked} onChange={(e) => api.groupSetOption(chat.jid, "locked", e.target.checked ? 1 : 0).then(onChanged).catch(fail)} /></label>
-            <label className="ip-row static"><Icon name="send" size={20} /><span>Yalnızca yöneticiler mesaj gönderebilir</span>
+            <label className="ip-row static"><Icon name="send" size={20} /><span>{tx("Yalnızca yöneticiler mesaj gönderebilir")}</span>
               <input type="checkbox" disabled={!group.am_admin} checked={group.announce} onChange={(e) => api.groupSetOption(chat.jid, "announce", e.target.checked ? 1 : 0).then(onChanged).catch(fail)} /></label>
-            {!group.am_admin && <p className="muted ip-none">Bu ayarları yalnızca yöneticiler değiştirebilir.</p>}
-            <button className="ip-row" onClick={() => api.groupInviteLink(chat.jid, false).then(setInvite).catch(fail)}><Icon name="link" size={20} /><span>Davet bağlantısı</span><em>{invite ? "" : "Göster"}</em></button>
+            {!group.am_admin && <p className="muted ip-none">{tx("Bu ayarları yalnızca yöneticiler değiştirebilir.")}</p>}
+            <button className="ip-row" onClick={() => api.groupInviteLink(chat.jid, false).then(setInvite).catch(fail)}><Icon name="link" size={20} /><span>{tx("Davet bağlantısı")}</span><em>{invite ? "" : tx("Göster")}</em></button>
             {invite && <div className="link"><span style={{ flex: 1 }}>{invite}</span>
-              <button className="icon" title="Kopyala" onClick={() => { navigator.clipboard.writeText(invite); window.dispatchEvent(new CustomEvent("toast", { detail: "Bağlantı kopyalandı" })); }}><Icon name="copy" size={17} /></button>
-              {group.am_admin && <button className="icon" title="Bağlantıyı sıfırla" onClick={() => { if (confirm("Eski davet bağlantısı geçersiz olacak. Sıfırlansın mı?")) api.groupInviteLink(chat.jid, true).then(setInvite).catch(fail); }}><Icon name="refresh" size={17} /></button>}</div>}
+              <button className="icon" title={tx("Kopyala")} onClick={() => { navigator.clipboard.writeText(invite); window.dispatchEvent(new CustomEvent("toast", { detail: tx("Bağlantı kopyalandı") })); }}><Icon name="copy" size={17} /></button>
+              {group.am_admin && <button className="icon" title={tx("Bağlantıyı sıfırla")} onClick={() => { if (confirm(tx("Eski davet bağlantısı geçersiz olacak. Sıfırlansın mı?"))) api.groupInviteLink(chat.jid, true).then(setInvite).catch(fail); }}><Icon name="refresh" size={17} /></button>}</div>}
           </div>
         )}
 
         <div className="ip-card">
-          {row("image", "Medya, bağlantı ve belgeler", String(medias.length + docs.length + links.length), () => setTab(tab ? "" : "media"))}
+          {row("image", tx("Medya, bağlantı ve belgeler"), String(medias.length + docs.length + links.length), () => setTab(tab ? "" : "media"))}
           {tab && (
             <div className="ip-media">
               <div className="ip-tabs">
                 <button className={tab === "media" ? "on" : ""} onClick={() => setTab("media")}>Medya {medias.length}</button>
                 <button className={tab === "docs" ? "on" : ""} onClick={() => setTab("docs")}>Belgeler {docs.length}</button>
-                <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>Bağlantılar {links.length}</button>
+                <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>{tx("Bağlantılar")} {links.length}</button>
               </div>
               {tab === "media" && <div className="ip-grid">{medias.slice(-120).reverse().map((m) => <Thumb key={m.id} m={m} />)}</div>}
-              {tab === "docs" && docs.slice().reverse().map((m) => <div key={m.id} className="ip-line"><Icon name="file" size={18} />{m.text || "Belge"}<small>{fmtDay(m.ts)}</small></div>)}
+              {tab === "docs" && docs.slice().reverse().map((m) => <div key={m.id} className="ip-line"><Icon name="file" size={18} />{m.text || tx("Belge")}<small>{fmtDay(m.ts)}</small></div>)}
               {tab === "links" && links.slice().reverse().map((l, i) => <div key={i} className="ip-line link" onClick={() => openUrl(l.u).catch(() => {})}><Icon name="globe" size={18} />{l.u}</div>)}
-              {((tab === "media" && !medias.length) || (tab === "docs" && !docs.length) || (tab === "links" && !links.length)) && <p className="muted ip-none">Yok</p>}
+              {((tab === "media" && !medias.length) || (tab === "docs" && !docs.length) || (tab === "links" && !links.length)) && <p className="muted ip-none">{tx("Yok")}</p>}
             </div>
           )}
         </div>
 
         <div className="ip-card">
-          <div className="ip-row static"><Icon name="bellOff" size={20} /><span>Sessize al</span>
+          <div className="ip-row static"><Icon name="bellOff" size={20} /><span>{tx("Sessize al")}</span>
             <select value={muted ? "x" : "0"} onChange={(e) => { const v = e.target.value; if (v !== "x") onMute(v === "0" ? 0 : v === "8" ? Date.now() + 8 * 3600_000 : v === "w" ? Date.now() + 7 * 86400_000 : -1); }}>
-              {muted && <option value="x">Sessiz</option>}
-              <option value="0">Hayır</option><option value="8">8 saat</option><option value="w">1 hafta</option><option value="a">Her zaman</option>
+              {muted && <option value="x">{tx("Sessiz")}</option>}
+              <option value="0">{tx("Hayır")}</option><option value="8">8 saat</option><option value="w">1 hafta</option><option value="a">{tx("Her zaman")}</option>
             </select>
           </div>
-          <button className="ip-row" onClick={onFavorite}><Icon name="star" size={20} /><span>{chat.favorite ? "Favorilerden çıkar" : "Favorilere ekle"}</span><em>{chat.favorite ? "Evet" : ""}</em></button>
+          <button className="ip-row" onClick={onFavorite}><Icon name="star" size={20} /><span>{chat.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle")}</span><em>{chat.favorite ? tx("Evet") : ""}</em></button>
         </div>
 
         {chat.is_group && group && (
           <div className="ip-card">
-            <div className="ip-h">{group.members.length} üye</div>
-            {group.members.length > 12 && <div className="search ip-search"><Icon name="search" size={16} /><input placeholder="Üye ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+            <div className="ip-h">{group.members.length} {tx("üye")}</div>
+            {group.members.length > 12 && <div className="search ip-search"><Icon name="search" size={16} /><input placeholder={tx("Üye ara")} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
             {members.map((m) => {
               const isMe = m.user === myUser || m.phone === myUser;
               return (
@@ -142,7 +143,7 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
                   onContextMenu={(e) => { e.preventDefault(); if (group.am_admin && !isMe) setMenu({ m, x: e.clientX, y: e.clientY }); }}>
                   <Avatar name={nameOfMember(m)} id={m.phone ? m.phone + "@s.whatsapp.net" : m.jid} size={40} />
                   <div className="ip-mi"><b>{isMe ? "Sen" : nameOfMember(m)}</b>{!isMe && m.phone && m.saved && <small>{formatPhone(m.phone)}</small>}</div>
-                  {m.admin && <span className="ip-admin">Grup yöneticisi</span>}
+                  {m.admin && <span className="ip-admin">{tx("Grup yöneticisi")}</span>}
                   {group.am_admin && !isMe && <button className="icon" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ m, x: r.left - 200, y: r.bottom }); }}><Icon name="more" size={18} /></button>}
                 </div>
               );
@@ -152,13 +153,13 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
 
         {!chat.is_group && (
           <div className="ip-card">
-            <div className="ip-h">{common.length} ortak grup</div>
+            <div className="ip-h">{common.length} {tx("ortak grup")}</div>
             {common.slice(0, 40).map((g) => (
               <div key={g.jid} className="ip-member" onClick={() => onOpenChat(g.jid)}>
                 <Avatar name={g.name || titleOf(g.jid)} id={g.jid} size={40} /><div className="ip-mi"><b>{g.name || titleOf(g.jid)}</b></div>
               </div>
             ))}
-            {!common.length && <p className="muted ip-none">Ortak grup bulunamadı (gruplar arka planda yükleniyor olabilir).</p>}
+            {!common.length && <p className="muted ip-none">{tx("Ortak grup bulunamadı (gruplar arka planda yükleniyor olabilir).")}</p>}
           </div>
         )}
 
@@ -169,8 +170,8 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
         </div>
       </div>
       {menu && <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
-        { label: menu.m.admin ? "Yöneticiliği kaldır" : "Grup yöneticisi yap", icon: "star", onClick: () => api.groupParticipant(chat.jid, menu.m.jid, menu.m.admin ? "demote" : "promote").then(onChanged).catch(fail) },
-        { label: "Gruptan çıkar", icon: "ban", danger: true, onClick: () => api.groupParticipant(chat.jid, menu.m.jid, "remove").then(onChanged).catch(fail) },
+        { label: menu.m.admin ? tx("Yöneticiliği kaldır") : tx("Grup yöneticisi yap"), icon: "star", onClick: () => api.groupParticipant(chat.jid, menu.m.jid, menu.m.admin ? "demote" : "promote").then(onChanged).catch(fail) },
+        { label: tx("Gruptan çıkar"), icon: "ban", danger: true, onClick: () => api.groupParticipant(chat.jid, menu.m.jid, "remove").then(onChanged).catch(fail) },
       ]} />}
     </aside>
   );

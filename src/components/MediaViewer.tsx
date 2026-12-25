@@ -5,6 +5,7 @@ import { Avatar } from "./Avatar";
 import { Icon, Pause, Play } from "./Icon";
 import { Menu } from "./ContextMenu";
 import { copyImage } from "../clip";
+import { tx } from "../i18n";
 
 type Props = {
   items: Msg[]; startId: string; nameOf: (m: Msg) => string; avatarJid: (m: Msg) => string;
@@ -71,7 +72,7 @@ export function MediaViewer({ items, startId, nameOf, avatarJid, onClose, onForw
     const dst = await save({ defaultPath: `AIWP-${m.id.slice(0, 8)}.${ext}` });
     if (dst) api.copyFile(p, dst).catch((e) => setErr(String(e)));
   };
-  const copy = () => { if (!p) return; copyImage(fileUrl(p)).then(() => { setNote("Panoya kopyalandı"); setTimeout(() => setNote(""), 1800); }).catch((e) => setErr(String(e))); };
+  const copy = () => { if (!p) return; copyImage(fileUrl(p)).then(() => { setNote(tx("Panoya kopyalandı")); setTimeout(() => setNote(""), 1800); }).catch((e) => setErr(String(e))); };
   copyRef.current = () => { if (m.kind === "image") copy(); };
   const when = new Date(m.ts * 1000).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -82,9 +83,9 @@ export function MediaViewer({ items, startId, nameOf, avatarJid, onClose, onForw
         <Avatar name={nameOf(m)} id={avatarJid(m)} size={38} />
         <div className="vw-who"><b>{nameOf(m)}</b><small>{when}</small></div>
         <div className="vw-btns">
-          <button className="icon round" title="Kaydet" onClick={saveAs}><Icon name="download" size={20} /></button>
-          <button className="icon round" title="İlet" onClick={() => { onClose(); onForward(m); }}><Icon name="forward" size={20} /></button>
-          <button className="icon round" title="Benim için sil" onClick={() => { onClose(); onDelete(m); }}><Icon name="trash" size={20} /></button>
+          <button className="icon round" title={tx("Kaydet")} onClick={saveAs}><Icon name="download" size={20} /></button>
+          <button className="icon round" title={tx("İlet")} onClick={() => { onClose(); onForward(m); }}><Icon name="forward" size={20} /></button>
+          <button className="icon round" title={tx("Benim için sil")} onClick={() => { onClose(); onDelete(m); }}><Icon name="trash" size={20} /></button>
         </div>
       </header>
       <div className="vw-stage" ref={stage} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (p) setCtx({ x: e.clientX, y: e.clientY }); }}>
@@ -98,7 +99,7 @@ export function MediaViewer({ items, startId, nameOf, avatarJid, onClose, onForw
         {idx < items.length - 1 && <button className="vw-nav r" onClick={() => setIdx(idx + 1)}><Icon name="down" size={26} style={{ transform: "rotate(-90deg)" }} /></button>}
         {m.text && <div className="vw-cap">{m.text}</div>}
         {note && <div className="vw-note">{note}</div>}
-        {m.kind === "image" && p && <div className="vw-zoom"><button onClick={() => zoomTo(zm.s / 1.4)} title="Uzaklaştır">−</button><span onClick={() => zoomTo(1)} title="Sığdır">{Math.round(zm.s * 100)}%</span><button onClick={() => zoomTo(zm.s * 1.4)} title="Yakınlaştır">+</button></div>}
+        {m.kind === "image" && p && <div className="vw-zoom"><button onClick={() => zoomTo(zm.s / 1.4)} title={tx("Uzaklaştır")}>−</button><span onClick={() => zoomTo(1)} title={tx("Sığdır")}>{Math.round(zm.s * 100)}%</span><button onClick={() => zoomTo(zm.s * 1.4)} title={tx("Yakınlaştır")}>+</button></div>}
       </div>
       <footer onClick={(e) => e.stopPropagation()}>
         <div className="vw-strip" ref={strip}>
@@ -109,14 +110,14 @@ export function MediaViewer({ items, startId, nameOf, avatarJid, onClose, onForw
           ))}
         </div>
         <span className="vw-count">{idx + 1} / {items.length}</span>
-        <button className="vw-reply" onClick={() => { onClose(); onReply(m); }}><Icon name="reply" size={16} /> Yanıtla</button>
+        <button className="vw-reply" onClick={() => { onClose(); onReply(m); }}><Icon name="reply" size={16} /> {tx("Yanıtla")}</button>
         <button className="btnp vw-done" onClick={onClose}>Bitti</button>
       </footer>
       {ctx && <Menu x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} items={[
-        ...(m.kind === "image" ? [{ label: "Kopyala", icon: "copy" as const, onClick: copy }] : []),
-        { label: "Yanıtla", icon: "reply" as const, onClick: () => { onClose(); onReply(m); } },
-        { label: "Farklı kaydet…", icon: "download" as const, onClick: saveAs },
-        { label: "İlet", icon: "forward" as const, onClick: () => { onClose(); onForward(m); } },
+        ...(m.kind === "image" ? [{ label: tx("Kopyala"), icon: "copy" as const, onClick: copy }] : []),
+        { label: tx("Yanıtla"), icon: "reply" as const, onClick: () => { onClose(); onReply(m); } },
+        { label: tx("Farklı kaydet…"), icon: "download" as const, onClick: saveAs },
+        { label: tx("İlet"), icon: "forward" as const, onClick: () => { onClose(); onForward(m); } },
       ]} />}
     </div>
   );

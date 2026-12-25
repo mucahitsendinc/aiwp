@@ -27,6 +27,8 @@ English · [Türkçe](README.tr.md)
 - ⏰ Scheduled messages, reminders, "waiting for reply" filter.
 - 🔌 **MCP server** — let Claude Code or any MCP client read/search/send through your local app (token‑protected, localhost only).
 
+**Languages** — Turkish and English UI (auto-detected, switch in *Settings → Appearance*); more languages are one JSON file away — see [CONTRIBUTING](CONTRIBUTING.md).
+
 **Themes** — 16 themes including Minecraft, Cyberpunk, Synthwave, Matrix, Retro Amber (CRT), Game Boy, Space, Dracula, Nord, Sakura and more.
 
 | Cyberpunk | Minecraft | Synthwave |

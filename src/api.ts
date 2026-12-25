@@ -1,5 +1,6 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { tx } from "./i18n";
 
 export type Status =
   | { state: "starting" }
@@ -152,7 +153,7 @@ export function formatPhone(d: string) {
 
 /** Sohbet başlığı: kayıtlı ad > telefon numarası. Anlamsız LID numarası asla gösterilmez. */
 export function chatTitle(c: { jid: string; name: string; phone?: string }) {
-  if (c.jid.endsWith("@g.us")) return c.name || "Grup";
+  if (c.jid.endsWith("@g.us")) return c.name || tx("Grup");
   if (c.name && !c.name.includes("@") && !/^\+?\d[\d\s]*$/.test(c.name)) return c.name;
   const ph = c.jid.endsWith("@lid") ? c.phone || "" : phoneOf(c.jid);
   return ph ? formatPhone(ph) : "Bilinmeyen numara";
@@ -165,7 +166,7 @@ export function fmtTime(ts: number) {
   const sameDay = d.toDateString() === now.toDateString();
   if (sameDay) return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const diff = (now.getTime() - d.getTime()) / 86400000;
-  if (diff < 2) return "Dün";
+  if (diff < 2) return tx("Dün");
   if (diff < 7) return d.toLocaleDateString("tr-TR", { weekday: "long" });
   return d.toLocaleDateString("tr-TR");
 }
@@ -173,9 +174,9 @@ export const fmtClock = (ts: number) =>
   new Date(ts * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 export function fmtDay(ts: number) {
   const d = new Date(ts * 1000), now = new Date();
-  if (d.toDateString() === now.toDateString()) return "Bugün";
+  if (d.toDateString() === now.toDateString()) return tx("Bugün");
   const y = new Date(now.getTime() - 86400000);
-  if (d.toDateString() === y.toDateString()) return "Dün";
+  if (d.toDateString() === y.toDateString()) return tx("Dün");
   return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 }
 export function parseReactions(s: string): { who: string; emoji: string }[] {

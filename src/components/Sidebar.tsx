@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar";
 import { Hl, snippet } from "../search";
 import { Icon, Ticks, type IconName } from "./Icon";
 import { Menu } from "./ContextMenu";
+import { tx } from "../i18n";
 
 type Props = {
   onNewGroup: () => void;
@@ -16,8 +17,8 @@ type Props = {
 type Filter = "all" | "unread" | "fav" | "groups" | string;
 
 const PREVIEW: [string, IconName][] = [
-  ["Fotoğraf", "image"], ["Video", "video"], ["Ses mesajı", "mic"], ["Belge", "file"], ["Çıkartma", "sticker"],
-  ["Konum", "mapPin"], ["Kişi", "user"], ["Bu mesaj silindi", "ban"],
+  [tx("Fotoğraf"), "image"], [tx("Video"), "video"], [tx("Ses mesajı"), "mic"], [tx("Belge"), "file"], [tx("Çıkartma"), "sticker"],
+  ["Konum", "mapPin"], [tx("Kişi"), "user"], [tx("Bu mesaj silindi"), "ban"],
 ];
 function Preview({ text }: { text: string }) {
   const hit = PREVIEW.find(([p]) => text.startsWith(p));
@@ -64,41 +65,41 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
   return (
     <aside className="sidebar">
       {plusMenu && <Menu x={plusMenu.x} y={plusMenu.y} onClose={() => setPlusMenu(null)} items={[
-        { label: "Yeni sohbet (numara yaz)", icon: "newchat", onClick: () => search.current?.focus() },
-        { label: "Yeni grup", icon: "users", onClick: onNewGroup },
+        { label: tx("Yeni sohbet (numara yaz)"), icon: "newchat", onClick: () => search.current?.focus() },
+        { label: tx("Yeni grup"), icon: "users", onClick: onNewGroup },
       ]} />}
       <header data-tauri-drag-region>
-        {archivedMode && <button className="icon" onClick={onToggleArchived} title="Sohbetlere dön"><Icon name="back" size={22} /></button>}
-        <h2 data-tauri-drag-region>{archivedMode ? "Arşivlenmiş" : "Sohbetler"}</h2>
+        {archivedMode && <button className="icon" onClick={onToggleArchived} title={tx("Sohbetlere dön")}><Icon name="back" size={22} /></button>}
+        <h2 data-tauri-drag-region>{archivedMode ? tx("Arşivlenmiş") : tx("Sohbetler")}</h2>
         <div className="hbtns">
-          <span className={"conn " + (connected ? "on" : "off")} title={connected ? "Bağlı" : "Bağlantı yok"} />
-          <button className="icon pillbtn" title="Yeni sohbet / yeni grup" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPlusMenu({ x: r.left - 120, y: r.bottom + 6 }); }}><Icon name="plus" size={22} /></button>
+          <span className={"conn " + (connected ? "on" : "off")} title={connected ? tx("Bağlı") : tx("Bağlantı yok")} />
+          <button className="icon pillbtn" title={tx("Yeni sohbet / yeni grup")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPlusMenu({ x: r.left - 120, y: r.bottom + 6 }); }}><Icon name="plus" size={22} /></button>
         </div>
       </header>
       <div className="search">
         <Icon name="search" size={17} />
-        <input ref={search} placeholder="Ara veya yeni sohbet" value={q} onChange={(e) => setQ(e.target.value)}
+        <input ref={search} placeholder={tx("Ara veya yeni sohbet")} value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") { setQ(""); e.currentTarget.blur(); } }} />
         {q && <button className="clear" onClick={() => setQ("")}><Icon name="x" size={16} /></button>}
       </div>
       <div className="chips">
-        {chip("all", "Tümü")}
-        {chip("unread", "Okunmamış", unreadTotal)}
-        {chip("fav", "Favoriler")}
-        {chip("groups", "Gruplar")}
-        {chip("waiting", "Yanıt bekleyen")}
+        {chip("all", tx("Tümü"))}
+        {chip("unread", tx("Okunmamış"), unreadTotal)}
+        {chip("fav", tx("Favoriler"))}
+        {chip("groups", tx("Gruplar"))}
+        {chip("waiting", tx("Yanıt bekleyen"))}
         {labels.map((l) => chip(l.id, l.name))}
       </div>
       <div className="chatlist">
         {isNumber && (
           <div className="chat" onClick={() => { onSelect(full + "@s.whatsapp.net"); setQ(""); }}>
-            <Avatar name="+" id={"+" + digits} /><div className="meta"><div className="title">{formatPhone(full)}</div><div className="preview">Bu numaraya mesaj gönder</div></div>
+            <Avatar name="+" id={"+" + digits} /><div className="meta"><div className="title">{formatPhone(full)}</div><div className="preview">{tx("Bu numaraya mesaj gönder")}</div></div>
           </div>
         )}
         {!archivedMode && archivedCount > 0 && !ql && filter === "all" && (
           <div className="chat archrow" onClick={onToggleArchived}>
             <div className="arch-ico"><Icon name="archive" size={22} /></div>
-            <div className="meta"><div className="top"><span className="title">Arşivlenmiş</span><span className="time">{archivedCount}</span></div></div>
+            <div className="meta"><div className="top"><span className="title">{tx("Arşivlenmiş")}</span><span className="time">{archivedCount}</span></div></div>
           </div>
         )}
         {list.map((c) => {
@@ -122,7 +123,7 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
             </div>
           );
         })}
-        {hits.length > 0 && <div className="section">Mesajlarda bulunanlar · {hits.length}{hits.length >= 300 ? "+" : ""}</div>}
+        {hits.length > 0 && <div className="section">{tx("Mesajlarda bulunanlar ·")} {hits.length}{hits.length >= 300 ? "+" : ""}</div>}
         {hits.slice(0, shown).map((m) => (
           <div key={m.chat + m.id} className="chat hit" onClick={() => onSelect(m.chat, m.id, q.trim())}>
             <Avatar name={titleOf(m.chat)} id={m.chat} />
@@ -132,9 +133,9 @@ export function Sidebar({ onNewGroup, typingText, chats, labels, active, archive
             </div>
           </div>
         ))}
-        {hits.length > shown && <button className="more-hits" onClick={() => setShown((n) => n + 60)}>Daha fazla göster ({hits.length - shown})</button>}
+        {hits.length > shown && <button className="more-hits" onClick={() => setShown((n) => n + 60)}>{tx("Daha fazla göster (")}{hits.length - shown})</button>}
         {list.length === 0 && hits.length === 0 && !isNumber && (
-          <p className="empty">{ql ? "Sonuç bulunamadı" : filter === "fav" ? "Henüz favori sohbet yok. Bir sohbete sağ tıklayıp favorilere ekleyebilirsin." : filter === "all" ? "Sohbet yok. İlk bağlantıda geçmiş telefondan senkronlanır, birkaç dakika sürebilir." : "Bu filtreyle eşleşen sohbet yok."}</p>
+          <p className="empty">{ql ? tx("Sonuç bulunamadı") : filter === "fav" ? tx("Henüz favori sohbet yok. Bir sohbete sağ tıklayıp favorilere ekleyebilirsin.") : filter === "all" ? tx("Sohbet yok. İlk bağlantıda geçmiş telefondan senkronlanır, birkaç dakika sürebilir.") : tx("Bu filtreyle eşleşen sohbet yok.")}</p>
         )}
       </div>
     </aside>

@@ -13,6 +13,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
 import { MediaEditor, isMediaPath } from "./MediaEditor";
+import { tx } from "../i18n";
 
 type Props = {
   chat: string; reply: Msg | null; replyName: string; personaName: string; onCancelReply: () => void; onSent: () => void;
@@ -35,7 +36,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const doSched = (at: number) => {
     const t = draft.trim(); if (!t || at <= Date.now()) return;
     addSched(chat, t, at); setDraft(""); setSchedOpen(false); setCustom("");
-    window.dispatchEvent(new CustomEvent("toast", { detail: "Zamanlandı: " + fmtAt(at) + " (uygulama açıkken gönderilir)" }));
+    window.dispatchEvent(new CustomEvent("toast", { detail: tx("Zamanlandı:") + fmtAt(at) + tx("(uygulama açıkken gönderilir)") }));
   };
   const runAi = useAiRunner();
   const xlRef = useRef(xl); xlRef.current = xl;
@@ -152,13 +153,13 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
           if (xlRef.current?.on) {
             // Çeviri modu: ses yazıya çevrilir, seçilen dile çevrilip metin olarak gönderilir
             const tr = (await api.transcribeAudio(p)).trim();
-            if (!tr) throw new Error("Ses anlaşılamadı, gönderilmedi");
+            if (!tr) throw new Error(tx("Ses anlaşılamadı, gönderilmedi"));
             const out = await translateOne(runAi, tr, xlRef.current.lang);
             const ts = await api.ttsStatus().catch(() => null);
             let spoke = false;
             if (ts?.installed && ts.voice) {
-              window.dispatchEvent(new CustomEvent("toast", { detail: "Sesin çevriliyor ve klonlanan sesinle okunuyor… (biraz sürebilir)" }));
-              try { const ogg = await api.ttsSpeak(out, xlRef.current.lang); await api.sendFile(chat, ogg, { voice: true, quoteId: reply?.id }); spoke = true; } catch (er) { fail("Ses klonu çalışmadı, yazı olarak gönderiliyor: " + er); }
+              window.dispatchEvent(new CustomEvent("toast", { detail: tx("Sesin çevriliyor ve klonlanan sesinle okunuyor… (biraz sürebilir)") }));
+              try { const ogg = await api.ttsSpeak(out, xlRef.current.lang); await api.sendFile(chat, ogg, { voice: true, quoteId: reply?.id }); spoke = true; } catch (er) { fail(tx("Ses klonu çalışmadı, yazı olarak gönderiliyor:") + er); }
             }
             if (!spoke) await api.sendText(chat, out + "\n\n🇹🇷 🎙 " + tr, reply?.id);
             else await api.sendText(chat, "🇹🇷 🎙 " + tr);
@@ -168,7 +169,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
       };
       mr.start();
       setRec({ t0: Date.now() }); setRecSec(0);
-    } catch (e) { fail("Mikrofona erişilemedi: izin verilmemiş olabilir (" + String(e) + ")"); }
+    } catch (e) { fail(tx("Mikrofona erişilemedi: izin verilmemiş olabilir (") + String(e) + ")"); }
   };
   const stopRec = (cancel: boolean) => { const r = recRef.current; if (!r) return; r.cancel = cancel; setRec(null); if (r.mr.state !== "inactive") r.mr.stop(); };
   useEffect(() => () => { const r = recRef.current; if (r) { r.cancel = true; if (r.mr.state !== "inactive") r.mr.stop(); } }, []);
@@ -186,8 +187,8 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
     let out = t; const mentions: string[] = [];
     if (xl?.on) {
       setSending(true);
-      try { const en = await translateOne(runAi, t, xl.lang); if (!en) throw new Error("boş çeviri"); out = en + "\n\n🇹🇷 " + t; }
-      catch (e) { setSending(false); setDraft(t); fail("Çevrilemedi, gönderilmedi: " + e); return; }
+      try { const en = await translateOne(runAi, t, xl.lang); if (!en) throw new Error(tx("boş çeviri")); out = en + "\n\n🇹🇷 " + t; }
+      catch (e) { setSending(false); setDraft(t); fail(tx("Çevrilemedi, gönderilmedi:") + e); return; }
       setSending(false);
     }
     for (const p of picked.current) { const tag = "@" + p.label; if (out.includes(tag)) { out = out.split(tag).join("@" + p.user); if (!mentions.includes(p.jid)) mentions.push(p.jid); } }
@@ -214,7 +215,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   };
 
   const pick = async (kind: "any" | "media" | "sticker") => {
-    const filters = kind === "media" ? [{ name: "Fotoğraf ve video", extensions: ["png", "jpg", "jpeg", "gif", "webp", "mp4", "mov", "m4v"] }] : kind === "sticker" ? [{ name: "Görsel", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] : undefined;
+    const filters = kind === "media" ? [{ name: tx("Fotoğraf ve video"), extensions: ["png", "jpg", "jpeg", "gif", "webp", "mp4", "mov", "m4v"] }] : kind === "sticker" ? [{ name: tx("Görsel"), extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] : undefined;
     const sel = await open({ multiple: true, filters });
     if (!sel) return;
     const list = Array.isArray(sel) ? sel : [sel];
@@ -222,7 +223,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   };
 
   const addSticker = async () => {
-    const s = await open({ multiple: true, filters: [{ name: "Görsel", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] });
+    const s = await open({ multiple: true, filters: [{ name: tx("Görsel"), extensions: ["png", "jpg", "jpeg", "webp", "gif"] }] });
     if (!s) return;
     for (const p of Array.isArray(s) ? s : [s]) { try { await api.addSticker(p); } catch (e) { fail(e); } }
     loadStickers();
@@ -267,16 +268,16 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   return (
     <div className="composer-wrap">
       {err && <div className="toast">{err}</div>}
-      {xl?.on && <div className="xlbar">🌐 Çeviri modu: Türkçe yaz, <b>{xl.lang}</b> olarak gider (altına Türkçen eklenir){sending ? " · çevriliyor…" : ""}</div>}
+      {xl?.on && <div className="xlbar">{tx("🌐 Çeviri modu: Türkçe yaz,")} <b>{xl.lang}</b> {tx("olarak gider (altına Türkçen eklenir)")}{sending ? tx("· çevriliyor…") : ""}</div>}
       {edit && (
         <div className="replybar">
-          <div className="rb-in"><b>Mesajı düzenle</b><div>{edit.text}</div></div>
+          <div className="rb-in"><b>{tx("Mesajı düzenle")}</b><div>{edit.text}</div></div>
           <button className="icon" onClick={() => { onCancelEdit?.(); setDraft(""); }}><Icon name="x" size={18} /></button>
         </div>
       )}
       {reply && !edit && (
         <div className="replybar">
-          <div className="rb-in"><b>{reply.from_me ? "Sen" : replyName}</b><div>{reply.text || { image: "Fotoğraf", video: "Video", ptt: "Ses mesajı", audio: "Ses", sticker: "Çıkartma", document: "Belge" }[reply.kind as string] || ""}</div></div>
+          <div className="rb-in"><b>{reply.from_me ? "Sen" : replyName}</b><div>{reply.text || { image: tx("Fotoğraf"), video: tx("Video"), ptt: tx("Ses mesajı"), audio: tx("Ses"), sticker: tx("Çıkartma"), document: tx("Belge") }[reply.kind as string] || ""}</div></div>
           <button className="icon" onClick={onCancelReply}><Icon name="x" size={18} /></button>
         </div>
       )}
@@ -300,54 +301,54 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
       {ap.on && (
         <div className={"apbar" + (ap.urgent ? " urgent" : "")}>
           <Icon name="sparkles" size={16} />
-          <div className="aptxt"><b>{ap.urgent ? "Acil olabilir, AI cevap vermedi" : Date.now() < ap.pausedUntil ? "AI oyalama beklemede (sen yazdın)" : "AI seni oyalıyor"}</b>
-            <span>{ap.status ? ap.status + (ap.summary ? " · " : "") : ""}{ap.summary ? "Ne istiyor: " + ap.summary : ap.status ? "" : "Yeni mesaj gelince AI kısa, karar vermeyen cevaplar yazar."}{ap.count ? ` · ${ap.count} mesaj gönderdi` : ""}</span></div>
+          <div className="aptxt"><b>{ap.urgent ? "Acil olabilir, AI cevap vermedi" : Date.now() < ap.pausedUntil ? tx("AI oyalama beklemede (sen yazdın)") : tx("AI seni oyalıyor")}</b>
+            <span>{ap.status ? ap.status + (ap.summary ? " · " : "") : ""}{ap.summary ? "Ne istiyor: " + ap.summary : ap.status ? "" : tx("Yeni mesaj gelince AI kısa, karar vermeyen cevaplar yazar.")}{ap.count ? tx("· {0} mesaj gönderdi", ap.count) : ""}</span></div>
           <button onClick={() => onAp({ on: false })}>Durdur</button>
         </div>
       )}
       {aiw === "menu" && (
         <div className="popover aiwpop">
-          {[["Yazımı düzelt", "yazım ve noktalama hatalarını düzelt, üslubu koru"], ["Daha kibar", "daha kibar ve nazik bir üslupla"], ["Daha kısa", "anlamı koruyarak daha kısa ve net"], ["Daha resmî", "resmî ve profesyonel bir üslupla"], ["Daha samimi", "samimi, sıcak ve günlük konuşma diliyle"], ["İngilizceye çevir", "İngilizceye çevir"], ["Türkçeye çevir", "Türkçeye çevir"]].map(([l, h]) => <button key={l} onClick={() => { setAiw(""); rewrite(h); }}>{l}</button>)}
+          {[[tx("Yazımı düzelt"), tx("yazım ve noktalama hatalarını düzelt, üslubu koru")], ["Daha kibar", tx("daha kibar ve nazik bir üslupla")], [tx("Daha kısa"), tx("anlamı koruyarak daha kısa ve net")], ["Daha resmî", tx("resmî ve profesyonel bir üslupla")], ["Daha samimi", tx("samimi, sıcak ve günlük konuşma diliyle")], [tx("İngilizceye çevir"), tx("İngilizceye çevir")], [tx("Türkçeye çevir"), tx("Türkçeye çevir")]].map(([l, h]) => <button key={l} onClick={() => { setAiw(""); rewrite(h); }}>{l}</button>)}
         </div>
       )}
       {schedOpen && (
         <div className="popover schedpop">
-          <b>Zamanlı gönder</b>
+          <b>{tx("Zamanlı gönder")}</b>
           {draft.trim() ? <>
             <div className="schedbtns">{presets().map((p) => <button key={p.label} onClick={() => doSched(p.at)}>{p.label}<small>{fmtAt(p.at)}</small></button>)}</div>
-            <div className="row"><input type="datetime-local" value={custom} onChange={(e) => setCustom(e.target.value)} /><button className="pill" disabled={!custom} onClick={() => doSched(new Date(custom).getTime())}>Zamanla</button></div>
-          </> : <p className="muted">Zamanlamak için önce mesajı yaz.</p>}
-          {pending.length > 0 && <><div className="ip-h">Bu sohbette bekleyenler</div>
-            {pending.map((s) => <div key={s.id} className="schedrow"><span><b>{fmtAt(s.at)}</b> {s.text.slice(0, 60)}</span><button className="icon" title="İptal" onClick={() => removeSched(s.id)}><Icon name="x" size={16} /></button></div>)}</>}
-          <p className="muted small">Mesajlar uygulama açıkken saati gelince gönderilir.</p>
+            <div className="row"><input type="datetime-local" value={custom} onChange={(e) => setCustom(e.target.value)} /><button className="pill" disabled={!custom} onClick={() => doSched(new Date(custom).getTime())}>{tx("Zamanla")}</button></div>
+          </> : <p className="muted">{tx("Zamanlamak için önce mesajı yaz.")}</p>}
+          {pending.length > 0 && <><div className="ip-h">{tx("Bu sohbette bekleyenler")}</div>
+            {pending.map((s) => <div key={s.id} className="schedrow"><span><b>{fmtAt(s.at)}</b> {s.text.slice(0, 60)}</span><button className="icon" title={tx("İptal")} onClick={() => removeSched(s.id)}><Icon name="x" size={16} /></button></div>)}</>}
+          <p className="muted small">{tx("Mesajlar uygulama açıkken saati gelince gönderilir.")}</p>
         </div>
       )}
       {apOpen && (
         <div className="popover appop">
-          <b>AI'a bağla · oyalama modu</b>
-          <p className="muted">Açıkken bu kişi yazınca AI senin yerine kısa, kibar ve <u>karar vermeyen</u> cevaplar yazar; ne istediğini sana özetler. Senin gibi, senin ağzından yazar; söz vermez, onaylamaz, bilgi uydurmaz. "Bot musun?" diye ciddi biçimde sorulursa insan olduğunu iddia etmez, cevap yazmayı bırakıp seni uyarır; acil görünen bir şey olursa cevap yazmaz, seni uyarır. Sen bu sohbete yazarsan 10 dk durur. Uygulama açık olmalı.</p>
-          <label className="mcprow"><input type="checkbox" checked={ap.on} onChange={(e) => onAp({ on: e.target.checked, urgent: false, pausedUntil: 0 })} /> <b>{ap.on ? "Açık" : "Kapalı"}</b></label>
-          <textarea rows={2} placeholder="Bu seferlik talimat (isteğe bağlı): örn. 'Bugün müsait değilim, yarın döneceğim de.'" value={ap.note} onChange={(e) => onAp({ note: e.target.value })} />
+          <b>{tx("AI'a bağla · oyalama modu")}</b>
+          <p className="muted">{tx("Açıkken bu kişi yazınca AI senin yerine kısa, kibar ve")} <u>karar vermeyen</u> {tx("cevaplar yazar; ne istediğini sana özetler. Senin gibi, senin ağzından yazar; söz vermez, onaylamaz, bilgi uydurmaz. \"Bot musun?\" diye ciddi biçimde sorulursa insan olduğunu iddia etmez, cevap yazmayı bırakıp seni uyarır; acil görünen bir şey olursa cevap yazmaz, seni uyarır. Sen bu sohbete yazarsan 10 dk durur. Uygulama açık olmalı.")}</p>
+          <label className="mcprow"><input type="checkbox" checked={ap.on} onChange={(e) => onAp({ on: e.target.checked, urgent: false, pausedUntil: 0 })} /> <b>{ap.on ? tx("Açık") : tx("Kapalı")}</b></label>
+          <textarea rows={2} placeholder={tx("Bu seferlik talimat (isteğe bağlı): örn. 'Bugün müsait değilim, yarın döneceğim de.'")} value={ap.note} onChange={(e) => onAp({ note: e.target.value })} />
           <PersonaBox jid={chat} name={personaName} compact />
-          <button className="pill" onClick={() => setApOpen(false)}>Tamam</button>
+          <button className="pill" onClick={() => setApOpen(false)}>{tx("Tamam")}</button>
         </div>
       )}
       {panel === "stickers" && (
         <div className="popover stickers">
           <div className="sthead">
             <div className="sttabs">
-              <button className={stTab === "fav" ? "on" : ""} onClick={() => setStTab("fav")}>★ Favoriler{stickers.length ? ` · ${stickers.length}` : ""}</button>
-              <button className={stTab === "recent" ? "on" : ""} onClick={() => setStTab("recent")}>Son kullanılanlar{recent.length ? ` · ${recent.length}` : ""}</button>
+              <button className={stTab === "fav" ? "on" : ""} onClick={() => setStTab("fav")}>{tx("★ Favoriler")}{stickers.length ? ` · ${stickers.length}` : ""}</button>
+              <button className={stTab === "recent" ? "on" : ""} onClick={() => setStTab("recent")}>{tx("Son kullanılanlar")}{recent.length ? ` · ${recent.length}` : ""}</button>
             </div>
-            <button className="pill" onClick={addSticker}><Icon name="plus" size={15} /> Görselden ekle</button>
+            <button className="pill" onClick={addSticker}><Icon name="plus" size={15} /> {tx("Görselden ekle")}</button>
           </div>
           <div className="stgrid">
-            {stTab === "fav" && stickers.length === 0 && <p className="muted">Henüz favori çıkartma yok. "Son kullanılanlar" sekmesinde bir çıkartmanın üstündeki yıldıza bas, sohbetteki çıkartmaya sağ tıklayıp "Favorilere ekle" de ya da bilgisayarından görsel ekle.</p>}
-            {stTab === "recent" && recent.length === 0 && <p className="muted">Sohbetlerde gördüğün ve gönderdiğin çıkartmalar burada listelenir.</p>}
+            {stTab === "fav" && stickers.length === 0 && <p className="muted">{tx("Henüz favori çıkartma yok. \"Son kullanılanlar\" sekmesinde bir çıkartmanın üstündeki yıldıza bas, sohbetteki çıkartmaya sağ tıklayıp \"Favorilere ekle\" de ya da bilgisayarından görsel ekle.")}</p>}
+            {stTab === "recent" && recent.length === 0 && <p className="muted">{tx("Sohbetlerde gördüğün ve gönderdiğin çıkartmalar burada listelenir.")}</p>}
             {(stTab === "fav" ? stickers : recent).map((s) => (
               <div key={s} className="st" onClick={() => { sendPaths([s], true); setPanel(""); }}>
                 <img src={fileUrl(s)} />
-                <button className={"stfav" + (stTab === "fav" ? " on" : "")} title={stTab === "fav" ? "Favorilerden çıkar" : "Favorilere ekle"}
+                <button className={"stfav" + (stTab === "fav" ? " on" : "")} title={stTab === "fav" ? tx("Favorilerden çıkar") : tx("Favorilere ekle")}
                   onClick={async (e) => { e.stopPropagation(); try { if (stTab === "fav") await api.deleteSticker(s); else await api.favoriteSticker(s); } catch (x) { fail(x); } loadStickers(); }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill={stTab === "fav" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" /></svg>
                 </button>
@@ -364,49 +365,49 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
       }} />}
       {rec && (
         <div className="composer recording">
-          <button className="icon big" title="İptal" onClick={() => stopRec(true)}><Icon name="trash" size={24} /></button>
+          <button className="icon big" title={tx("İptal")} onClick={() => stopRec(true)}><Icon name="trash" size={24} /></button>
           <div className="rec-mid"><i className="rec-dot" /><span className="rec-t">{Math.floor(recSec / 60)}:{String(recSec % 60).padStart(2, "0")}</span><span className="rec-bars">{Array.from({ length: 28 }, (_, i) => <b key={i} style={{ animationDelay: `${(i % 7) * 0.12}s` }} />)}</span><small>Kaydediliyor…</small></div>
-          <button className="sendbtn" title="Gönder" onClick={() => stopRec(false)}><Icon name="send" size={22} /></button>
+          <button className="sendbtn" title={tx("Gönder")} onClick={() => stopRec(false)}><Icon name="send" size={22} /></button>
         </div>
       )}
       <div className="composer" style={rec ? { display: "none" } : undefined}>
-        <button className={"icon big" + (panel ? " on" : "")} title="Emoji ve çıkartma" onClick={() => setPanel(panel ? "" : "emoji")}><Icon name="smile" size={26} /></button>
-        <button className="icon big" title="Ekle" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAttach({ x: r.left, y: r.top }); }}><Icon name="plus" size={26} /></button>
+        <button className={"icon big" + (panel ? " on" : "")} title={tx("Emoji ve çıkartma")} onClick={() => setPanel(panel ? "" : "emoji")}><Icon name="smile" size={26} /></button>
+        <button className="icon big" title={tx("Ekle")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAttach({ x: r.left, y: r.top }); }}><Icon name="plus" size={26} /></button>
         <div className="inputbox">
-          <textarea ref={ta} rows={1} placeholder="Bir mesaj yazın" value={draft}
+          <textarea ref={ta} rows={1} placeholder={tx("Bir mesaj yazın")} value={draft}
             onChange={(e) => onType(e.target.value, e.target.selectionStart)}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onClick={(e) => setCaret(e.currentTarget.selectionStart)}
             onPaste={onPaste} onKeyDown={onKey} />
         </div>
         {draft.trim().length > 0 && <>
-          <button className={"icon big" + (aiw ? " on" : "")} title="AI ile yaz: düzelt, kibarlaştır, kısalt, çevir" disabled={aiw === "busy"} onClick={() => setAiw(aiw === "menu" ? "" : "menu")}><Icon name="wand" size={24} className={aiw === "busy" ? "spin" : ""} /></button>
-          <button className={"icon big" + (schedOpen ? " on" : "")} title="Zamanlı gönder" onClick={() => setSchedOpen((v) => !v)}><Icon name="clock" size={24} /></button>
+          <button className={"icon big" + (aiw ? " on" : "")} title={tx("AI ile yaz: düzelt, kibarlaştır, kısalt, çevir")} disabled={aiw === "busy"} onClick={() => setAiw(aiw === "menu" ? "" : "menu")}><Icon name="wand" size={24} className={aiw === "busy" ? "spin" : ""} /></button>
+          <button className={"icon big" + (schedOpen ? " on" : "")} title={tx("Zamanlı gönder")} onClick={() => setSchedOpen((v) => !v)}><Icon name="clock" size={24} /></button>
         </>}
-        {pending.length > 0 && !draft.trim() && <button className="icon big" title={pending.length + " zamanlanmış mesaj"} onClick={() => setSchedOpen((v) => !v)}><Icon name="clock" size={24} /><b className="schedn">{pending.length}</b></button>}
-        {panel && <div className="seg"><button className={panel === "emoji" ? "on" : ""} onClick={() => setPanel("emoji")}>Emoji</button><button className={panel === "stickers" ? "on" : ""} onClick={() => setPanel("stickers")}>Çıkartma</button></div>}
-        {!chat.endsWith("@g.us") && <button className={"icon big ai" + (ap.on ? " busy" : "")} title={ap.on ? "AI bu sohbette seni oyalıyor" : "AI'a bağla: müsait değilken seni oyalasın"} onClick={() => setApOpen((v) => !v)}><Icon name="sparkles" size={24} /></button>}
-        {draft.trim() ? <button className="sendbtn" onClick={send} title="Gönder"><Icon name="send" size={22} /></button>
-          : <button className="sendbtn mic" onClick={startRec} title="Sesli mesaj kaydet"><Icon name="mic" size={22} /></button>}
+        {pending.length > 0 && !draft.trim() && <button className="icon big" title={pending.length + tx("zamanlanmış mesaj")} onClick={() => setSchedOpen((v) => !v)}><Icon name="clock" size={24} /><b className="schedn">{pending.length}</b></button>}
+        {panel && <div className="seg"><button className={panel === "emoji" ? "on" : ""} onClick={() => setPanel("emoji")}>Emoji</button><button className={panel === "stickers" ? "on" : ""} onClick={() => setPanel("stickers")}>{tx("Çıkartma")}</button></div>}
+        {!chat.endsWith("@g.us") && <button className={"icon big ai" + (ap.on ? " busy" : "")} title={ap.on ? tx("AI bu sohbette seni oyalıyor") : tx("AI'a bağla: müsait değilken seni oyalasın")} onClick={() => setApOpen((v) => !v)}><Icon name="sparkles" size={24} /></button>}
+        {draft.trim() ? <button className="sendbtn" onClick={send} title={tx("Gönder")}><Icon name="send" size={22} /></button>
+          : <button className="sendbtn mic" onClick={startRec} title={tx("Sesli mesaj kaydet")}><Icon name="mic" size={22} /></button>}
       </div>
       {attach && <AttachPop x={attach.x} y={attach.y} onClose={() => setAttach(null)} items={[
-        { label: "Dosya", icon: "file", color: "#3b8cf0", onClick: () => pick("any") },
-        { label: "Fotoğraflar ve videolar", icon: "image", color: "#4aa3f5", onClick: () => pick("media") },
-        { label: "Çıkartma", icon: "sticker", color: "#21c063", onClick: () => setPanel("stickers") },
-        { label: "Anket", icon: "sliders", color: "#e6a23c", onClick: () => setPoll({ q: "", opts: ["", ""], multi: false }) },
-        { label: "Kişi", icon: "user", color: "#f0643c", onClick: () => window.dispatchEvent(new CustomEvent("pick-contact", { detail: { chat } })) },
+        { label: tx("Dosya"), icon: "file", color: "#3b8cf0", onClick: () => pick("any") },
+        { label: tx("Fotoğraflar ve videolar"), icon: "image", color: "#4aa3f5", onClick: () => pick("media") },
+        { label: tx("Çıkartma"), icon: "sticker", color: "#21c063", onClick: () => setPanel("stickers") },
+        { label: tx("Anket"), icon: "sliders", color: "#e6a23c", onClick: () => setPoll({ q: "", opts: ["", ""], multi: false }) },
+        { label: tx("Kişi"), icon: "user", color: "#f0643c", onClick: () => window.dispatchEvent(new CustomEvent("pick-contact", { detail: { chat } })) },
       ]} />}
       {poll && (
         <div className="modal" onClick={() => setPoll(null)}>
           <div className="modal-card small" onClick={(e) => e.stopPropagation()}>
-            <header><h2>Anket oluştur</h2><button className="icon" onClick={() => setPoll(null)}><Icon name="x" size={20} /></button></header>
+            <header><h2>{tx("Anket oluştur")}</h2><button className="icon" onClick={() => setPoll(null)}><Icon name="x" size={20} /></button></header>
             <div className="form" style={{ background: "none", padding: 0 }}>
               <label>Soru<input autoFocus value={poll.q} onChange={(e) => setPoll({ ...poll, q: e.target.value })} /></label>
-              {poll.opts.map((o, i) => <label key={i}>Seçenek {i + 1}<input value={o} onChange={(e) => setPoll({ ...poll, opts: poll.opts.map((x, j) => (j === i ? e.target.value : x)) })} /></label>)}
-              {poll.opts.length < 12 && <button className="pill" onClick={() => setPoll({ ...poll, opts: [...poll.opts, ""] })}><Icon name="plus" size={15} /> Seçenek ekle</button>}
+              {poll.opts.map((o, i) => <label key={i}>{tx("Seçenek")} {i + 1}<input value={o} onChange={(e) => setPoll({ ...poll, opts: poll.opts.map((x, j) => (j === i ? e.target.value : x)) })} /></label>)}
+              {poll.opts.length < 12 && <button className="pill" onClick={() => setPoll({ ...poll, opts: [...poll.opts, ""] })}><Icon name="plus" size={15} /> {tx("Seçenek ekle")}</button>}
               <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={poll.multi} onChange={(e) => setPoll({ ...poll, multi: e.target.checked })} /> Birden fazla cevaba izin ver</label>
               <button className="btnp" disabled={!poll.q.trim() || poll.opts.filter((o) => o.trim()).length < 2}
-                onClick={async () => { const p = poll; setPoll(null); try { await api.sendPoll(chat, p.q.trim(), p.opts.map((o) => o.trim()).filter(Boolean), p.multi); onSent(); } catch (e) { fail(e); } }}>Gönder</button>
+                onClick={async () => { const p = poll; setPoll(null); try { await api.sendPoll(chat, p.q.trim(), p.opts.map((o) => o.trim()).filter(Boolean), p.multi); onSent(); } catch (e) { fail(e); } }}>{tx("Gönder")}</button>
             </div>
           </div>
         </div>

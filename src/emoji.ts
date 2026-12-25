@@ -1,14 +1,15 @@
 import raw from "./data/emoji-tr.json";
+import { tx } from "./i18n";
 
 export type Emoji = { e: string; n: string; k: string; g: number };
 export const EMOJIS = raw as Emoji[];
 
 export const GROUPS: { id: number; name: string }[] = [
-  { id: 0, name: "Yüzler ve duygular" },
-  { id: 1, name: "İnsanlar" },
-  { id: 3, name: "Hayvanlar ve doğa" },
-  { id: 4, name: "Yiyecek ve içecek" },
-  { id: 5, name: "Seyahat ve yerler" },
+  { id: 0, name: tx("Yüzler ve duygular") },
+  { id: 1, name: tx("İnsanlar") },
+  { id: 3, name: tx("Hayvanlar ve doğa") },
+  { id: 4, name: tx("Yiyecek ve içecek") },
+  { id: 5, name: tx("Seyahat ve yerler") },
   { id: 6, name: "Etkinlikler" },
   { id: 7, name: "Nesneler" },
   { id: 8, name: "Semboller" },

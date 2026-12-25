@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, fileUrl } from "../api";
 import { Icon } from "./Icon";
+import { tx } from "../i18n";
 
 export const isImagePath = (p: string) => /\.(png|jpe?g|webp|bmp)$/i.test(p);
 export const isMediaPath = (p: string) => /\.(png|jpe?g|webp|bmp|gif|mp4|mov|m4v|webm)$/i.test(p);
@@ -17,7 +18,7 @@ const TOOL_ICON: Record<Tool, React.ReactElement> = {
   text: I("M4 7V4h16v3 M9 20h6 M12 4v16"),
   blur: I("M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"),
 };
-const TOOL_NAME: Record<Tool, string> = { crop: "Kırp", pen: "Çiz", ellipse: "Daire", text: "Metin", blur: "Bulanıklaştır" };
+const TOOL_NAME: Record<Tool, string> = { crop: tx("Kırp"), pen: tx("Çiz"), ellipse: "Daire", text: "Metin", blur: tx("Bulanıklaştır") };
 
 type Item = { path: string; image: boolean; caption: string; canvas?: HTMLCanvasElement; undo: ImageData[]; dirty: boolean };
 
@@ -52,7 +53,7 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
       patch(idx, { canvas: c }); setRev((r) => r + 1);
     };
     // data: URL kullan: asset:// kaynaklı görsel tuvali "kirletir" ve piksel okuma/çizim hata verir
-    img.onerror = () => { setErr("Görsel yüklenemedi"); };
+    img.onerror = () => { setErr(tx("Görsel yüklenemedi")); };
     api.readDataUrl(it.path).then((u) => { img.src = u; }).catch((e) => setErr(String(e)));
   }, [idx, items.length]);
 
@@ -126,7 +127,7 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
   };
   const onUp = () => { drag.current = null; };
 
-  const guard = (f: (e: React.PointerEvent) => void) => (e: React.PointerEvent) => { try { f(e); } catch (x) { setErr("Düzenleme hatası: " + String(x)); } };
+  const guard = (f: (e: React.PointerEvent) => void) => (e: React.PointerEvent) => { try { f(e); } catch (x) { setErr(tx("Düzenleme hatası:") + String(x)); } };
 
   const applyCrop = () => {
     const c = cur.canvas, v = view.current; if (!c || !v || !crop || crop.w < 8 || crop.h < 8) { setCrop(null); return; }
@@ -186,12 +187,12 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
     <div className="modal medit" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="me-card">
         <header>
-          <button className="icon" onClick={onClose} title="Kapat"><Icon name="x" size={22} /></button>
+          <button className="icon" onClick={onClose} title={tx("Kapat")}><Icon name="x" size={22} /></button>
           <div className="me-tools">
             {cur.image && (Object.keys(TOOL_NAME) as Tool[]).map((t) => (
               <button key={t} className={tool === t ? "on" : ""} title={TOOL_NAME[t]} onClick={() => { setTool(tool === t ? "" : t); setCrop(null); setTextAt(null); }}>{TOOL_ICON[t]}<span>{TOOL_NAME[t]}</span></button>
             ))}
-            {cur.image && <button title="Döndür" onClick={rotate}><Icon name="refresh" size={20} /><span>Döndür</span></button>}
+            {cur.image && <button title={tx("Döndür")} onClick={rotate}><Icon name="refresh" size={20} /><span>{tx("Döndür")}</span></button>}
             {cur.image && <button title="Geri al (Cmd+Z)" disabled={!cur.undo.length} onClick={undo}><Icon name="back" size={20} /><span>Geri al</span></button>}
           </div>
           <span style={{ width: 40 }} />
@@ -203,7 +204,7 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
             {[0, 1, 2].map((s) => <button key={s} className={"sz" + (s === size ? " on" : "")} onClick={() => setSize(s)}><i style={{ width: 6 + s * 5, height: 6 + s * 5 }} /></button>)}
           </div>
         )}
-        {crop && crop.w > 8 && <div className="me-opts"><button className="pill" onClick={applyCrop}>Kırpmayı uygula</button><button className="pill" onClick={() => setCrop(null)}>İptal</button></div>}
+        {crop && crop.w > 8 && <div className="me-opts"><button className="pill" onClick={applyCrop}>{tx("Kırpmayı uygula")}</button><button className="pill" onClick={() => setCrop(null)}>{tx("İptal")}</button></div>}
         {err && <div className="ip-err" style={{ margin: "0 18px" }}>{err}</div>}
         <div className="me-stage" ref={wrap}>
           {cur.image ? (
@@ -227,10 +228,10 @@ export function MediaEditor({ files, chat, onSend, onClose }: { files: string[];
           </div>
         )}
         <footer>
-          <input className="me-cap" placeholder="Başlık ekle…" value={cur.caption} onChange={(e) => patch(idx, { caption: e.target.value })}
+          <input className="me-cap" placeholder={tx("Başlık ekle…")} value={cur.caption} onChange={(e) => patch(idx, { caption: e.target.value })}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <small className="muted">{chat.endsWith("@g.us") ? "Gruba" : "Kişiye"} gönderilecek</small>
-          <button className="sendbtn" disabled={busy} onClick={send} title="Gönder"><Icon name="send" size={22} /></button>
+          <small className="muted">{chat.endsWith("@g.us") ? "Gruba" : tx("Kişiye")} {tx("gönderilecek")}</small>
+          <button className="sendbtn" disabled={busy} onClick={send} title={tx("Gönder")}><Icon name="send" size={22} /></button>
         </footer>
       </div>
     </div>

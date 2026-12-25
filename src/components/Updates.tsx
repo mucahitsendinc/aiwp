@@ -3,6 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, fileUrl, fmtTime, formatPhone, on, phoneOf, type Channel, type ChannelMeta, type Msg, type StatusGroup } from "../api";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
+import { tx } from "../i18n";
 
 const seenKey = "aiwp.statusSeen";
 const getSeen = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(seenKey) || "{}"); } catch { return {}; } };
@@ -37,13 +38,13 @@ export function UpdatesPane({ active, connected, onChannel, onStatus, refreshKey
   return (
     <aside className="sidebar updates">
       <header data-tauri-drag-region>
-        <h2 data-tauri-drag-region>Güncellemeler</h2>
+        <h2 data-tauri-drag-region>{tx("Güncellemeler")}</h2>
         <div className="hbtns"><button className="icon" title="Yenile" onClick={() => { loadStatuses(); loadChannels(); }}><Icon name="refresh" size={19} className={busy ? "spin" : ""} /></button></div>
       </header>
-      <div className="search"><Icon name="search" size={17} /><input placeholder="Ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="search"><Icon name="search" size={17} /><input placeholder={tx("Ara")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="chatlist">
-        <h3 className="up-h">Durum</h3>
-        {gs.length === 0 ? <p className="muted up-empty">Kişilerin durum güncellemeleri burada görünür. Uygulama açıkken paylaşılan son 24 saatlik durumlar listelenir.</p> : (
+        <h3 className="up-h">{tx("Durum")}</h3>
+        {gs.length === 0 ? <p className="muted up-empty">{tx("Kişilerin durum güncellemeleri burada görünür. Uygulama açıkken paylaşılan son 24 saatlik durumlar listelenir.")}</p> : (
           <div className="stories">
             {gs.map((g) => {
               const isSeen = (seen[g.sender] || 0) >= g.last_ts;
@@ -57,11 +58,11 @@ export function UpdatesPane({ active, connected, onChannel, onStatus, refreshKey
             })}
           </div>
         )}
-        <h3 className="up-h">Kanallar</h3>
-        {err && <p className="muted up-empty">Kanallar yüklenemedi: {err}</p>}
-        {!err && busy && channels.length === 0 && <p className="muted up-empty">Yükleniyor…</p>}
+        <h3 className="up-h">{tx("Kanallar")}</h3>
+        {err && <p className="muted up-empty">{tx("Kanallar yüklenemedi:")} {err}</p>}
+        {!err && busy && channels.length === 0 && <p className="muted up-empty">{tx("Yükleniyor…")}</p>}
         {cs.map((c) => <ChannelRow key={c.jid} c={c} active={c.jid === active} onClick={() => onChannel(c)} />)}
-        {!err && !busy && channels.length === 0 && <p className="muted up-empty">Takip ettiğin kanal yok.</p>}
+        {!err && !busy && channels.length === 0 && <p className="muted up-empty">{tx("Takip ettiğin kanal yok.")}</p>}
       </div>
     </aside>
   );
@@ -78,7 +79,7 @@ function ChannelRow({ c, active, onClick }: { c: Channel; active: boolean; onCli
       <Avatar name={c.name} id={c.jid} size={49} />
       <div className="meta">
         <div className="top"><span className="title">{c.name}</span>{c.last_ts > 0 && <span className="time">{fmtTime(c.last_ts)}</span>}</div>
-        <div className="bottom"><span className="preview">{c.last_preview || (subs ? `${compact(subs)} takipçi` : "Kanal")}</span>{c.unread > 0 && <span className="badge">{c.unread}</span>}</div>
+        <div className="bottom"><span className="preview">{c.last_preview || (subs ? tx("{0} takipçi", compact(subs)) : tx("Kanal"))}</span>{c.unread > 0 && <span className="badge">{c.unread}</span>}</div>
       </div>
     </div>
   );
@@ -132,9 +133,9 @@ export function StatusViewer({ group, name, onClose }: { group: StatusGroup; nam
         <div className="sv-head"><Avatar name={label(name)} id={group.sender} size={38} /><div><b>{label(name)}</b><small>{m ? fmtTime(m.ts) : ""}</small></div><button className="icon" onClick={onClose}><Icon name="x" size={22} /></button></div>
         <div className="sv-body">
           {!m ? <div className="vw-load"><Icon name="refresh" size={30} className="spin" /></div>
-            : m.kind === "image" ? (p && p !== "!" ? <img src={fileUrl(p)} /> : <div className="vw-load">{p === "!" ? "Açılamadı" : <Icon name="refresh" size={30} className="spin" />}</div>)
-            : m.kind === "video" ? (p && p !== "!" ? <video src={fileUrl(p)} autoPlay onEnded={next} onClick={(e) => e.stopPropagation()} /> : <div className="vw-load">{p === "!" ? "Açılamadı" : <Icon name="refresh" size={30} className="spin" />}</div>)
-            : <div className="sv-text">{m.text || "Bu durum görüntülenemiyor"}</div>}
+            : m.kind === "image" ? (p && p !== "!" ? <img src={fileUrl(p)} /> : <div className="vw-load">{p === "!" ? tx("Açılamadı") : <Icon name="refresh" size={30} className="spin" />}</div>)
+            : m.kind === "video" ? (p && p !== "!" ? <video src={fileUrl(p)} autoPlay onEnded={next} onClick={(e) => e.stopPropagation()} /> : <div className="vw-load">{p === "!" ? tx("Açılamadı") : <Icon name="refresh" size={30} className="spin" />}</div>)
+            : <div className="sv-text">{m.text || tx("Bu durum görüntülenemiyor")}</div>}
           {m && m.text && (m.kind === "image" || m.kind === "video") && <div className="vw-cap">{m.text}</div>}
           {i > 0 && <button className="vw-nav l" onClick={prev}><Icon name="down" size={26} style={{ transform: "rotate(90deg)" }} /></button>}
           {items.length > 0 && <button className="vw-nav r" onClick={next}><Icon name="down" size={26} style={{ transform: "rotate(-90deg)" }} /></button>}
@@ -157,7 +158,7 @@ export function UpdatesHome({ mine, me, onView, onPosted }: { mine: StatusGroup 
   const [toast, setToast] = useState("");
   const close = () => { setMode(""); setText(""); setFile(""); setCaption(""); setErr(""); };
   const pickImage = async () => {
-    const p = await openDialog({ multiple: false, filters: [{ name: "Görsel", extensions: ["png", "jpg", "jpeg", "webp"] }] });
+    const p = await openDialog({ multiple: false, filters: [{ name: tx("Görsel"), extensions: ["png", "jpg", "jpeg", "webp"] }] });
     if (typeof p === "string") { setFile(p); setMode("image"); }
   };
   const send = async () => {
@@ -165,7 +166,7 @@ export function UpdatesHome({ mine, me, onView, onPosted }: { mine: StatusGroup 
     try {
       if (mode === "text") await api.postStatusText(text.trim(), 0xff000000 | parseInt(COLORS[color].slice(1), 16));
       else await api.postStatusImage(file, caption);
-      close(); setToast("Durum paylaşıldı"); setTimeout(() => setToast(""), 2500); onPosted();
+      close(); setToast(tx("Durum paylaşıldı")); setTimeout(() => setToast(""), 2500); onPosted();
     } catch (e) { setErr(String(e)); } finally { setBusy(false); }
   };
   return (
@@ -175,31 +176,31 @@ export function UpdatesHome({ mine, me, onView, onPosted }: { mine: StatusGroup 
         <div className="uh-card">
           <button className="uh-me" onClick={() => mine && onView(mine)} disabled={!mine}>
             <span className={"ring" + (mine ? "" : " none")}><Avatar name="Ben" id={phoneOf(me) + "@s.whatsapp.net"} size={52} /></span>
-            <span className="uh-t"><b>Durumum</b><small>{mine ? `${mine.count} güncelleme · ${fmtTime(mine.last_ts)}` : "Henüz durum paylaşmadın"}</small></span>
+            <span className="uh-t"><b>Durumum</b><small>{mine ? tx("{0} güncelleme · {1}", mine.count, fmtTime(mine.last_ts)) : tx("Henüz durum paylaşmadın")}</small></span>
           </button>
-          <button className="round" title="Fotoğraf durumu" onClick={pickImage}><Icon name="image" size={20} /></button>
-          <button className="round" title="Yazı durumu" onClick={() => setMode("text")}><Icon name="newchat" size={20} /></button>
+          <button className="round" title={tx("Fotoğraf durumu")} onClick={pickImage}><Icon name="image" size={20} /></button>
+          <button className="round" title={tx("Yazı durumu")} onClick={() => setMode("text")}><Icon name="newchat" size={20} /></button>
         </div>
-        <p className="uh-note"><Icon name="lock" size={12} /> Durumların uçtan uca şifrelidir. Güncellemeler 24 saat sonra kaybolur ve rehberindeki kayıtlı kişilere gider.</p>
+        <p className="uh-note"><Icon name="lock" size={12} /> {tx("Durumların uçtan uca şifrelidir. Güncellemeler 24 saat sonra kaybolur ve rehberindeki kayıtlı kişilere gider.")}</p>
         {toast && <div className="uh-toast">{toast}</div>}
       </div>
       {mode && (
         <div className="modal" onClick={close}>
           <div className="modal-card small" onClick={(e) => e.stopPropagation()}>
-            <header><h2>{mode === "text" ? "Yazı durumu" : "Fotoğraf durumu"}</h2><button className="icon" onClick={close}><Icon name="x" size={20} /></button></header>
+            <header><h2>{mode === "text" ? tx("Yazı durumu") : tx("Fotoğraf durumu")}</h2><button className="icon" onClick={close}><Icon name="x" size={20} /></button></header>
             {mode === "text" ? (
               <>
-                <div className="st-text" style={{ background: COLORS[color] }}><textarea autoFocus placeholder="Bir durum yaz" value={text} maxLength={700} onChange={(e) => setText(e.target.value)} /></div>
+                <div className="st-text" style={{ background: COLORS[color] }}><textarea autoFocus placeholder={tx("Bir durum yaz")} value={text} maxLength={700} onChange={(e) => setText(e.target.value)} /></div>
                 <div className="st-colors">{COLORS.map((c, i) => <button key={c} className={i === color ? "on" : ""} style={{ background: c }} onClick={() => setColor(i)} />)}</div>
               </>
             ) : (
               <>
                 <img className="st-prev" src={fileUrl(file)} />
-                <input className="st-cap" placeholder="Başlık ekle (isteğe bağlı)" value={caption} onChange={(e) => setCaption(e.target.value)} />
+                <input className="st-cap" placeholder={tx("Başlık ekle (isteğe bağlı)")} value={caption} onChange={(e) => setCaption(e.target.value)} />
               </>
             )}
             {err && <div className="ip-err">{err}</div>}
-            <button className="btnp" disabled={busy || (mode === "text" && !text.trim())} onClick={send}>{busy ? "Gönderiliyor…" : "Paylaş"}</button>
+            <button className="btnp" disabled={busy || (mode === "text" && !text.trim())} onClick={send}>{busy ? tx("Gönderiliyor…") : tx("Paylaş")}</button>
           </div>
         </div>
       )}

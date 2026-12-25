@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { api } from "../api";
 import type { Status } from "../api";
+import { tx } from "../i18n";
 
 export function Login({ status }: { status: Status }) {
   const code = status.state === "qr" ? status.code : "";
@@ -29,31 +30,31 @@ export function Login({ status }: { status: Status }) {
         <div className="brand">AIWP</div>
         {status.state === "qr" ? (
           <>
-            <h1>WhatsApp'a bağlan</h1>
+            <h1>{tx("WhatsApp'a bağlan")}</h1>
             <ol>
-              <li>Telefonunda WhatsApp'ı aç</li>
-              <li><b>Ayarlar → Bağlı Cihazlar → Cihaz Bağla</b></li>
-              <li>Bu kodu okut</li>
+              <li>{tx("Telefonunda WhatsApp'ı aç")}</li>
+              <li><b>{tx("Ayarlar → Bağlı Cihazlar → Cihaz Bağla")}</b></li>
+              <li>{tx("Bu kodu okut")}</li>
             </ol>
             <div className={"qr" + (expired ? " expired" : "")}>
               <QRCodeSVG value={status.code} size={280} marginSize={2} />
-              {expired && <div className="qr-over">Kodun süresi doldu</div>}
+              {expired && <div className="qr-over">{tx("Kodun süresi doldu")}</div>}
             </div>
             <div className="qr-actions">
-              <span className="muted">{expired ? "Yenilemen gerekiyor" : `Kod ${left} sn içinde yenilenir`}</span>
-              <button className="btn" onClick={refresh} disabled={busy}>{busy ? "Yenileniyor…" : "QR'ı yenile"}</button>
+              <span className="muted">{expired ? "Yenilemen gerekiyor" : tx("Kod {0} sn içinde yenilenir", left)}</span>
+              <button className="btn" onClick={refresh} disabled={busy}>{busy ? "Yenileniyor…" : tx("QR'ı yenile")}</button>
             </div>
-            <p className="muted">Oturumun bu bilgisayarda saklanır, tekrar okutman gerekmez.</p>
+            <p className="muted">{tx("Oturumun bu bilgisayarda saklanır, tekrar okutman gerekmez.")}</p>
           </>
         ) : status.state === "logged_out" ? (
           <>
-            <h1>Oturum kapatıldı</h1>
-            <p className="muted">Yeniden bağlanmak için uygulamayı yeniden başlat.</p>
+            <h1>{tx("Oturum kapatıldı")}</h1>
+            <p className="muted">{tx("Yeniden bağlanmak için uygulamayı yeniden başlat.")}</p>
           </>
         ) : (
           <>
             <div className="spinner" />
-            <h1>{status.state === "disconnected" ? "Bağlantı koptu, yeniden deneniyor…" : "Bağlanıyor…"}</h1>
+            <h1>{status.state === "disconnected" ? tx("Bağlantı koptu, yeniden deneniyor…") : tx("Bağlanıyor…")}</h1>
           </>
         )}
       </div>

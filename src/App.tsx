@@ -21,6 +21,7 @@ import { Menu, type MenuItem } from "./components/ContextMenu";
 import { Avatar } from "./components/Avatar";
 import { Icon, WatchIcon } from "./components/Icon";
 import "./App.css";
+import { tx } from "./i18n";
 
 const PAGE = 60;
 const HOUR = 3600_000;
@@ -65,7 +66,7 @@ export default function App() {
     const v = typing[jid]; if (!v) return "";
     const e = Object.entries(v); if (!e.length) return "";
     const rec = e.every(([, x]) => x.s === "recording");
-    const verb = rec ? "ses kaydediyor…" : "yazıyor…";
+    const verb = rec ? tx("ses kaydediyor…") : tx("yazıyor…");
     if (!jid.endsWith("@g.us")) return verb;
     const names = e.map(([w]) => (people[w]?.name || "").split(" ")[0] || "Biri");
     return short ? `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""} ${verb}` : `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` +${names.length - 2}` : ""} ${verb}`;
@@ -144,14 +145,14 @@ export default function App() {
     const fresh = incoming.slice(-Math.min(n, 30));
     if (!fresh.length) return null;
     const first = fresh[0];
-    const line = (m: Msg) => `[${fmtClock(m.ts)}] ${m.from_me ? "Ben" : who(m).name}${m.mentions_me ? " (beni etiketledi/bana yanıt verdi)" : ""}: ${m.text || ({ image: "[fotoğraf]", video: "[video]", audio: "[ses]", ptt: "[sesli mesaj]", document: "[belge]", sticker: "[çıkartma]", poll: "[anket]" } as Record<string, string>)[m.kind] || ""}`;
+    const line = (m: Msg) => `[${fmtClock(m.ts)}] ${m.from_me ? "Ben" : who(m).name}${m.mentions_me ? tx("(beni etiketledi/bana yanıt verdi)") : ""}: ${m.text || ({ image: "[fotoğraf]", video: "[video]", audio: "[ses]", ptt: "[sesli mesaj]", document: "[belge]", sticker: "[çıkartma]", poll: "[anket]" } as Record<string, string>)[m.kind] || ""}`;
     const old = list.filter((m) => m.ts < first.ts).slice(-15);
     const group = jid.endsWith("@g.us");
-    const prompt = `Sohbet türü: ${group ? "grup" : "özel mesaj"} (${titleOf(jid)})\n\n[ESKİ MESAJLAR — bağlam]\n${old.map(line).join("\n") || "(yok)"}\n\n[OKUNMAMIŞ YENİ MESAJLAR]\n${list.filter((m) => m.ts >= first.ts).map(line).join("\n")}\n\n---\nSen kullanıcının ("Ben") asistanısın. Yalnızca okunmamış yeni mesajlar için JSON döndür:\n{"summary":"1-2 cümlelik Türkçe özet: ne konuşuluyor, kimler ne diyor; konu kullanıcıyla ilgili değilse bunu açıkça belirt (örn. 'Bir hata üzerine konuşuyorlar, seninle ilgili değil')","about_me":true|false (kullanıcıya soru/istek/etiket/görev var mı),"replies":["...","...","..."]}\nreplies: kullanıcının gönderebileceği 3 farklı, kısa, doğal, kullanıcının dilinde ve sohbetin tonunda yanıt önerisi (biri kısa onay/kabul, biri soru/açıklama isteyen, biri ayrıntılı). Konu kullanıcıyla ilgili değilse yine de katılmak isterse kullanabileceği 3 kısa mesaj öner. Sadece JSON.`;
+    const prompt = `Sohbet türü: ${group ? tx("grup") : tx("özel mesaj")} (${titleOf(jid)})\n\n[ESKİ MESAJLAR — bağlam]\n${old.map(line).join("\n") || tx("(yok)")}\n\n[OKUNMAMIŞ YENİ MESAJLAR]\n${list.filter((m) => m.ts >= first.ts).map(line).join("\n")}\n\n---\nSen kullanıcının ("Ben") asistanısın. Yalnızca okunmamış yeni mesajlar için JSON döndür:\n{"summary":"1-2 cümlelik Türkçe özet: ne konuşuluyor, kimler ne diyor; konu kullanıcıyla ilgili değilse bunu açıkça belirt (örn. 'Bir hata üzerine konuşuyorlar, seninle ilgili değil')","about_me":true|false (kullanıcıya soru/istek/etiket/görev var mı),"replies":["...","...","..."]}\nreplies: kullanıcının gönderebileceği 3 farklı, kısa, doğal, kullanıcının dilinde ve sohbetin tonunda yanıt önerisi (biri kısa onay/kabul, biri soru/açıklama isteyen, biri ayrıntılı). Konu kullanıcıyla ilgili değilse yine de katılmak isterse kullanabileceği 3 kısa mesaj öner. Sadece JSON.`;
     const persona = group ? "" : await api.personaGet(jid).catch(() => "");
     const out = await runRef.current([{ role: "user", content: prompt }], { system: "Sadece geçerli JSON döndür, başka metin yazma." + (persona.trim() ? `\n\nBU KİŞİ HAKKINDA KULLANICININ NOTU (yanıt önerilerini bu nota ve Ben'in üslubuna göre yaz, nottaki kurallara uy):\n${persona.trim()}` : "") });
     const mm = out.match(/\{[\s\S]*\}/);
-    if (!mm) throw new Error("AI geçersiz yanıt verdi");
+    if (!mm) throw new Error(tx("AI geçersiz yanıt verdi"));
     const j = JSON.parse(mm[0]) as { summary?: string; about_me?: boolean; replies?: string[] };
     return { chat: jid, loading: false, summary: String(j.summary || ""), about_me: !!j.about_me, replies: (j.replies || []).map(String).filter(Boolean).slice(0, 3) };
   }
@@ -197,23 +198,23 @@ export default function App() {
     const a = apRef.current[jid];
     if (!a?.on) return;
     if (Date.now() < a.pausedUntil) { setAp(jid, { status: "Sen yazdığın için beklemede" }); return; }
-    if (!cfg.active) { setAp(jid, { on: false }); flash("AI oyalama için önce bir yapay zekâ sağlayıcısı ekle"); return; }
+    if (!cfg.active) { setAp(jid, { on: false }); flash(tx("AI oyalama için önce bir yapay zekâ sağlayıcısı ekle")); return; }
     const now = Date.now();
-    if (a.ts.filter((t) => now - t < 3600e3).length >= 6) { flash("AI oyalama: saatlik mesaj sınırına ulaşıldı"); return; }
+    if (a.ts.filter((t) => now - t < 3600e3).length >= 6) { flash(tx("AI oyalama: saatlik mesaj sınırına ulaşıldı")); return; }
     const gap = 90e3 - (now - (a.ts[a.ts.length - 1] || 0));
     if (gap > 0) { apTimers.current.set(jid, window.setTimeout(() => apFn.current(jid), gap + 500)); return; }
     const name = titleOf(jid);
     const msgs = await api.messages(jid, undefined, 30);
     if (!msgs.length || msgs[msgs.length - 1].from_me) return;
-    setAp(jid, { status: "AI cevap yazıyor…", urgent: false });
+    setAp(jid, { status: tx("AI cevap yazıyor…"), urgent: false });
     let out = "";
-    try { out = await run([{ role: "user", content: `Sohbet (${name}):\n${transcript(msgs, () => name, 30)}` }], { system: apSystem(name, a.note, await api.personaGet(jid).catch(() => ""), getXl(jid).on ? getXl(jid).lang : "") }); } catch (e) { setAp(jid, { status: "AI hatası: " + String(e).slice(0, 100) }); flash("AI oyalama hatası: " + String(e).slice(0, 120)); return; }
+    try { out = await run([{ role: "user", content: `Sohbet (${name}):\n${transcript(msgs, () => name, 30)}` }], { system: apSystem(name, a.note, await api.personaGet(jid).catch(() => ""), getXl(jid).on ? getXl(jid).lang : "") }); } catch (e) { setAp(jid, { status: tx("AI hatası:") + String(e).slice(0, 100) }); flash(tx("AI oyalama hatası:") + String(e).slice(0, 120)); return; }
     const r = parseAp(out);
-    if (!r) { setAp(jid, { status: "AI cevabı anlaşılamadı" }); return; }
+    if (!r) { setAp(jid, { status: tx("AI cevabı anlaşılamadı") }); return; }
     const cur = apRef.current[jid];
     if (!cur?.on) return;
     setAp(jid, { summary: r.summary, urgent: r.urgent });
-    if (r.needs_user && !r.reply) { setAp(jid, { status: "Devralman gerekiyor", urgent: true }); flash(`${name}: AI olup olmadığını soruyor, sen devral`); return; }
+    if (r.needs_user && !r.reply) { setAp(jid, { status: "Devralman gerekiyor", urgent: true }); flash(tx("{0}: AI olup olmadığını soruyor, sen devral", name)); return; }
     if (r.urgent) { setAp(jid, { status: "" }); flash(`${name}: acil olabilir, AI cevap vermedi`); return; }
     if (!r.reply) { setAp(jid, { status: "Cevap gerektirmedi" }); return; }
     const fresh = await api.messages(jid, undefined, 3);
@@ -241,8 +242,8 @@ export default function App() {
         if (!fresh.length) { if (c && c.urgency) await api.setUrgency(jid, 0, ""); return; }
         const firstFresh = fresh[0];
         const old = list.filter((m) => m.ts < firstFresh.ts || (m.ts === firstFresh.ts && m.id !== firstFresh.id && !fresh.includes(m)));
-        const name = (m: Msg) => m.sender_name || "Karşı taraf";
-        const prompt = `Sohbet türü: ${group ? "grup" : "özel mesaj"}${c ? ` (${c.name || ""})` : ""}\n\n[ESKİ MESAJLAR — kullanıcı bunları zaten okudu, yalnızca bağlam]\n${transcript(old, name, 20) || "(yok)"}\n\n[YENİ OKUNMAMIŞ MESAJLAR — puanlanacak olan bunlar]\n${transcript(list.filter((m) => fresh.includes(m) || (m.from_me && m.ts >= firstFresh.ts)), name, 30)}\n\n---\nSen kullanıcının ("Ben") mesaj önceliklendirme asistanısın. Kullanıcının bu sohbette şu an ne kadar ACİL ilgilenmesi gerektiğini 0-100 puanla. KURAL: Puan YALNIZCA yeni okunmamış mesajların içeriğine göre verilir; eski mesajlarda acil bir şey olsa bile kullanıcı onu görmüştür, yeni mesaj sadece bir selam/isim çağırma ("müco", "naber", "merhaba") ise puan 0-10 olmalıdır. Eski mesajlar yalnızca yeni mesajın neyi kastettiğini anlamak içindir. 0-15: acil değil (selamlaşma, bilgi, sohbet). 16-40: cevap bekleyen sıradan konu. 41-70: önemli / zaman hassas. 71-100: çok acil (arıza, para, müşteri şikâyeti, sağlık/güvenlik, 'acil' vurgusu). Kullanıcı sonradan cevap verdiyse puanı düşür. Yalnızca JSON döndür: {"score":sayı,"reason":"en çok 12 kelimelik Türkçe gerekçe"}`;
+        const name = (m: Msg) => m.sender_name || tx("Karşı taraf");
+        const prompt = `Sohbet türü: ${group ? tx("grup") : tx("özel mesaj")}${c ? ` (${c.name || ""})` : ""}\n\n[ESKİ MESAJLAR — kullanıcı bunları zaten okudu, yalnızca bağlam]\n${transcript(old, name, 20) || tx("(yok)")}\n\n[YENİ OKUNMAMIŞ MESAJLAR — puanlanacak olan bunlar]\n${transcript(list.filter((m) => fresh.includes(m) || (m.from_me && m.ts >= firstFresh.ts)), name, 30)}\n\n---\nSen kullanıcının ("Ben") mesaj önceliklendirme asistanısın. Kullanıcının bu sohbette şu an ne kadar ACİL ilgilenmesi gerektiğini 0-100 puanla. KURAL: Puan YALNIZCA yeni okunmamış mesajların içeriğine göre verilir; eski mesajlarda acil bir şey olsa bile kullanıcı onu görmüştür, yeni mesaj sadece bir selam/isim çağırma ("müco", "naber", "merhaba") ise puan 0-10 olmalıdır. Eski mesajlar yalnızca yeni mesajın neyi kastettiğini anlamak içindir. 0-15: acil değil (selamlaşma, bilgi, sohbet). 16-40: cevap bekleyen sıradan konu. 41-70: önemli / zaman hassas. 71-100: çok acil (arıza, para, müşteri şikâyeti, sağlık/güvenlik, 'acil' vurgusu). Kullanıcı sonradan cevap verdiyse puanı düşür. Yalnızca JSON döndür: {"score":sayı,"reason":"en çok 12 kelimelik Türkçe gerekçe"}`;
         const out = await runRef.current([{ role: "user", content: prompt }], { system: "Sadece geçerli JSON döndür, başka metin yazma." });
         const m = out.match(/\{[\s\S]*\}/);
         if (!m) return;
@@ -257,19 +258,19 @@ export default function App() {
   const toggleWatch = () => {
     const v = !watch;
     if (!v) { digestRun.current++; setDigest(null); }
-    if (v && !cfg.active) { flash("Önce Ayarlar'dan bir yapay zekâ sağlayıcısı ekle"); setSettings(true); return; }
+    if (v && !cfg.active) { flash(tx("Önce Ayarlar'dan bir yapay zekâ sağlayıcısı ekle")); setSettings(true); return; }
     setWatch(v); localStorage.setItem("aiwp.watch", v ? "1" : "0");
-    flash(v ? "Mesaj izleme açık: gelen mesajlar AI ile aciliyet için değerlendirilecek" : "Mesaj izleme kapatıldı");
+    flash(v ? tx("Mesaj izleme açık: gelen mesajlar AI ile aciliyet için değerlendirilecek") : tx("Mesaj izleme kapatıldı"));
   };
   flashRef.current = (t: string) => flash(t);
   useEffect(() => {
     const tick = async () => {
       for (const s of takeDue<Sched>("sched")) {
-        try { await api.sendText(s.chat, s.text); flashRef.current("Zamanlanmış mesaj gönderildi"); } catch (e) { flashRef.current("Zamanlanmış mesaj gönderilemedi: " + e); }
+        try { await api.sendText(s.chat, s.text); flashRef.current(tx("Zamanlanmış mesaj gönderildi")); } catch (e) { flashRef.current(tx("Zamanlanmış mesaj gönderilemedi:") + e); }
       }
       for (const r of takeDue<Remind>("remind")) {
-        flashRef.current("⏰ Hatırlatma: " + r.text.slice(0, 80));
-        try { new Notification("Hatırlatma", { body: r.text.slice(0, 120) }); } catch { /* izin yok */ }
+        flashRef.current(tx("⏰ Hatırlatma:") + r.text.slice(0, 80));
+        try { new Notification(tx("Hatırlatma"), { body: r.text.slice(0, 120) }); } catch { /* izin yok */ }
         window.dispatchEvent(new CustomEvent("remind-due", { detail: r }));
       }
     };
@@ -409,7 +410,7 @@ export default function App() {
     window.addEventListener("keydown", k);
     const pc = (e: Event) => {
       const chat = (e as CustomEvent).detail.chat as string;
-      setPicker({ title: "Kişi gönder", onePerson: true, cb: (jid) => {
+      setPicker({ title: tx("Kişi gönder"), onePerson: true, cb: (jid) => {
         const c = chatsRef.current.find((x) => x.jid === jid);
         const phone = c ? (c.phone || phoneOf(c.jid)) : phoneOf(jid);
         api.sendContact(chat, c ? chatTitle(c) : formatPhone(phone), phone).then(() => { refreshMessages(); refreshChats(); }).catch((er) => flash(String(er)));
@@ -460,7 +461,7 @@ export default function App() {
     if (mine) return rich ? `\uE000${n}\uE001@Siz\uE002` : "@Siz";
     const nm = nameForJid(n + "@lid") || nameForJid(n + "@s.whatsapp.net");
     const label = "@" + (nm || "+" + n);
-    return rich ? `\uE000${n}\uE001${label}\uE002` : (nm ? label : "@kişi");
+    return rich ? `\uE000${n}\uE001${label}\uE002` : (nm ? label : tx("@kişi"));
   }), [nameForJid, groupInfo, meLid]);
   const quoteName = useCallback((m: Msg) => {
     if (!m.quoted_sender) return "";
@@ -483,11 +484,11 @@ export default function App() {
     if (!chat) return;
     const t = titleOf(chat.jid);
     const q: Record<string, string> = {
-      summary: `"${t}" sohbetini özetle: ana konular, kararlar, açık kalan sorular.`,
-      todo: `"${t}" sohbetinde benim yapmam gereken işleri ve verdiğim sözleri çıkar.`,
-      tone: `"${t}" sohbetinde karşı tarafın son mesajlardaki niyeti ne, nasıl yaklaşmalıyım?`,
-      explain: `"${t}" sohbetindeki şu mesajı bağlamıyla açıkla: "${msg?.text || ""}"`,
-      translate: `Şu mesajı Türkçeye çevir (zaten Türkçeyse İngilizceye): "${msg?.text || ""}"`,
+      summary: tx("\"{0}\" sohbetini özetle: ana konular, kararlar, açık kalan sorular.", t),
+      todo: tx("\"{0}\" sohbetinde benim yapmam gereken işleri ve verdiğim sözleri çıkar.", t),
+      tone: tx("\"{0}\" sohbetinde karşı tarafın son mesajlardaki niyeti ne, nasıl yaklaşmalıyım?", t),
+      explain: tx("\"{0}\" sohbetindeki şu mesajı bağlamıyla açıkla: \"{1}\"", t, msg?.text || ""),
+      translate: tx("Şu mesajı Türkçeye çevir (zaten Türkçeyse İngilizceye): \"{0}\"", msg?.text || ""),
     };
     if (!q[action]) return;
     setAiChatOpen(true); setAiChat({ n: Date.now(), text: q[action] });
@@ -498,15 +499,15 @@ export default function App() {
   const infoActions = (c: Chat) => {
     const title = titleOf(c.jid);
     const acts: { label: string; icon: "upload" | "xcircle" | "ban" | "logout" | "trash"; danger?: boolean; onClick: () => void }[] = [
-      { label: "Sohbeti dışa aktar", icon: "upload", onClick: async () => {
+      { label: tx("Sohbeti dışa aktar"), icon: "upload", onClick: async () => {
         const path = await save({ defaultPath: `${title.replace(/[^\p{L}\p{N} _-]/gu, "")}.txt`, filters: [{ name: "Metin", extensions: ["txt"] }] });
-        if (path) api.exportChat(c.jid, path, title).then((n) => flash(`${n} mesaj dışa aktarıldı`)).catch((e) => flash(String(e)));
+        if (path) api.exportChat(c.jid, path, title).then((n) => flash(tx("{0} mesaj dışa aktarıldı", n))).catch((e) => flash(String(e)));
       } },
-      { label: "Sohbeti temizle", icon: "xcircle", danger: true, onClick: async () => { if (await ask("Bu sohbetteki tüm mesajlar temizlensin mi?", { title: "Sohbeti temizle", kind: "warning", okLabel: "Temizle", cancelLabel: "Vazgeç" })) { await api.clearChat(c.jid); refreshMessages(); refreshChats(); } } },
+      { label: tx("Sohbeti temizle"), icon: "xcircle", danger: true, onClick: async () => { if (await ask(tx("Bu sohbetteki tüm mesajlar temizlensin mi?"), { title: tx("Sohbeti temizle"), kind: "warning", okLabel: "Temizle", cancelLabel: tx("Vazgeç") })) { await api.clearChat(c.jid); refreshMessages(); refreshChats(); } } },
     ];
-    if (c.is_group) acts.push({ label: "Gruptan çık", icon: "logout", danger: true, onClick: async () => { if (await ask(`${title} grubundan çıkılsın mı?`, { title: "Gruptan çık", kind: "warning", okLabel: "Çık", cancelLabel: "Vazgeç" })) api.groupLeave(c.jid).then(() => { flash("Gruptan çıkıldı"); refreshChats(); }).catch((e) => flash(String(e))); } });
-    else acts.push({ label: `${title} kişisini engelle`, icon: "ban", danger: true, onClick: async () => { if (await ask(`${title} engellensin mi?`, { title: "Engelle", kind: "warning", okLabel: "Engelle", cancelLabel: "Vazgeç" })) done(api.block(c.jid, true)); } });
-    acts.push({ label: "Sohbeti sil", icon: "trash", danger: true, onClick: async () => { if (await ask("Sohbet silinsin mi?", { title: "Sohbeti sil", kind: "warning", okLabel: "Sil", cancelLabel: "Vazgeç" })) { if (active === c.jid) setActive(""); setInfoOpen(false); await api.deleteChat(c.jid); refreshChats(); } } });
+    if (c.is_group) acts.push({ label: tx("Gruptan çık"), icon: "logout", danger: true, onClick: async () => { if (await ask(tx("{0} grubundan çıkılsın mı?", title), { title: tx("Gruptan çık"), kind: "warning", okLabel: tx("Çık"), cancelLabel: tx("Vazgeç") })) api.groupLeave(c.jid).then(() => { flash(tx("Gruptan çıkıldı")); refreshChats(); }).catch((e) => flash(String(e))); } });
+    else acts.push({ label: tx("{0} kişisini engelle", title), icon: "ban", danger: true, onClick: async () => { if (await ask(`${title} engellensin mi?`, { title: "Engelle", kind: "warning", okLabel: "Engelle", cancelLabel: tx("Vazgeç") })) done(api.block(c.jid, true)); } });
+    acts.push({ label: tx("Sohbeti sil"), icon: "trash", danger: true, onClick: async () => { if (await ask(tx("Sohbet silinsin mi?"), { title: tx("Sohbeti sil"), kind: "warning", okLabel: tx("Sil"), cancelLabel: tx("Vazgeç") })) { if (active === c.jid) setActive(""); setInfoOpen(false); await api.deleteChat(c.jid); refreshChats(); } } });
     return acts;
   };
   const chatMenuItems = (c: Chat): MenuItem[] => {
@@ -514,51 +515,51 @@ export default function App() {
     const muted = c.muted_until !== 0;
     const m = (h: number) => () => done(api.mute(c.jid, Date.now() + h * HOUR));
     const items: MenuItem[] = [];
-    if (active === c.jid) items.push({ label: "Sohbeti kapat", icon: "x", onClick: () => setActive("") });
+    if (active === c.jid) items.push({ label: tx("Sohbeti kapat"), icon: "x", onClick: () => setActive("") });
     items.push(
-      c.unread > 0 ? { label: "Okundu olarak işaretle", icon: "check", onClick: () => done(api.markRead(c.jid)) } : { label: "Okunmadı olarak işaretle", icon: "mail", onClick: () => done(api.markUnread(c.jid)) },
-      { label: c.favorite ? "Favorilerden çıkar" : "Favorilere ekle", icon: "star", onClick: () => done(api.setFavorite(c.jid, !c.favorite)) },
-      { label: c.archived ? "Arşivden çıkar" : "Arşivle", icon: "archive", onClick: () => done(api.archive(c.jid, !c.archived)) },
-      { label: c.pinned ? "Sabitlemeyi kaldır" : "Sabitle", icon: "pin", onClick: () => done(api.pin(c.jid, !c.pinned)) },
+      c.unread > 0 ? { label: tx("Okundu olarak işaretle"), icon: "check", onClick: () => done(api.markRead(c.jid)) } : { label: tx("Okunmadı olarak işaretle"), icon: "mail", onClick: () => done(api.markUnread(c.jid)) },
+      { label: c.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle"), icon: "star", onClick: () => done(api.setFavorite(c.jid, !c.favorite)) },
+      { label: c.archived ? tx("Arşivden çıkar") : tx("Arşivle"), icon: "archive", onClick: () => done(api.archive(c.jid, !c.archived)) },
+      { label: c.pinned ? tx("Sabitlemeyi kaldır") : tx("Sabitle"), icon: "pin", onClick: () => done(api.pin(c.jid, !c.pinned)) },
       muted
-        ? { label: "Sesi aç", icon: "bellOff", onClick: () => done(api.mute(c.jid, 0)) }
-        : { label: "Sessize al", icon: "bellOff", sub: [
-            { label: "8 saat", onClick: m(8) }, { label: "1 hafta", onClick: m(24 * 7) }, { label: "Her zaman", onClick: () => done(api.mute(c.jid, -1)) },
+        ? { label: tx("Sesi aç"), icon: "bellOff", onClick: () => done(api.mute(c.jid, 0)) }
+        : { label: tx("Sessize al"), icon: "bellOff", sub: [
+            { label: "8 saat", onClick: m(8) }, { label: "1 hafta", onClick: m(24 * 7) }, { label: tx("Her zaman"), onClick: () => done(api.mute(c.jid, -1)) },
           ] },
     );
-    if (!c.is_group) items.push({ label: `${title} kişisini engelle`, icon: "ban", danger: true, onClick: async () => { if (await ask(`${title} engellensin mi?`, { title: "Engelle", kind: "warning", okLabel: "Engelle", cancelLabel: "Vazgeç" })) done(api.block(c.jid, true)); } });
+    if (!c.is_group) items.push({ label: tx("{0} kişisini engelle", title), icon: "ban", danger: true, onClick: async () => { if (await ask(`${title} engellensin mi?`, { title: "Engelle", kind: "warning", okLabel: "Engelle", cancelLabel: tx("Vazgeç") })) done(api.block(c.jid, true)); } });
     items.push(
       { sep: true },
-      { label: c.is_group ? "Grup bilgisi" : "Kişi bilgisi", icon: "info", onClick: () => { setActive(c.jid); setInfoOpen(true); } },
-      { label: "Sohbeti dışa aktar", icon: "upload", onClick: async () => {
+      { label: c.is_group ? tx("Grup bilgisi") : tx("Kişi bilgisi"), icon: "info", onClick: () => { setActive(c.jid); setInfoOpen(true); } },
+      { label: tx("Sohbeti dışa aktar"), icon: "upload", onClick: async () => {
         const path = await save({ defaultPath: `${title.replace(/[^\p{L}\p{N} _-]/gu, "")}.txt`, filters: [{ name: "Metin", extensions: ["txt"] }] });
-        if (path) api.exportChat(c.jid, path, title).then((n) => flash(`${n} mesaj dışa aktarıldı`)).catch((e) => flash(String(e)));
+        if (path) api.exportChat(c.jid, path, title).then((n) => flash(tx("{0} mesaj dışa aktarıldı", n))).catch((e) => flash(String(e)));
       } },
-      { label: "Sohbeti temizle", icon: "xcircle", onClick: async () => { if (await ask("Bu sohbetteki tüm mesajlar temizlensin mi?", { title: "Sohbeti temizle", kind: "warning", okLabel: "Temizle", cancelLabel: "Vazgeç" })) { await api.clearChat(c.jid); refreshMessages(); refreshChats(); } } },
-      { label: "Sohbeti sil", icon: "trash", danger: true, onClick: async () => { if (await ask("Sohbet silinsin mi?", { title: "Sohbeti sil", kind: "warning", okLabel: "Sil", cancelLabel: "Vazgeç" })) { if (active === c.jid) setActive(""); await api.deleteChat(c.jid); refreshChats(); } } },
+      { label: tx("Sohbeti temizle"), icon: "xcircle", onClick: async () => { if (await ask(tx("Bu sohbetteki tüm mesajlar temizlensin mi?"), { title: tx("Sohbeti temizle"), kind: "warning", okLabel: "Temizle", cancelLabel: tx("Vazgeç") })) { await api.clearChat(c.jid); refreshMessages(); refreshChats(); } } },
+      { label: tx("Sohbeti sil"), icon: "trash", danger: true, onClick: async () => { if (await ask(tx("Sohbet silinsin mi?"), { title: tx("Sohbeti sil"), kind: "warning", okLabel: tx("Sil"), cancelLabel: tx("Vazgeç") })) { if (active === c.jid) setActive(""); await api.deleteChat(c.jid); refreshChats(); } } },
     );
     return items;
   };
 
   const shown = messages.chat === active ? messages.list : [];
   const meName = "Sen";
-  const subtitle = chat ? (chat.is_group ? "Grup" : (() => { const t = titleOf(chat.jid); const ph = formatPhone(chat.phone || (chat.jid.endsWith("@s.whatsapp.net") ? phoneOf(chat.jid) : "")); return ph && ph !== t ? ph : ""; })()) : "";
+  const subtitle = chat ? (chat.is_group ? tx("Grup") : (() => { const t = titleOf(chat.jid); const ph = formatPhone(chat.phone || (chat.jid.endsWith("@s.whatsapp.net") ? phoneOf(chat.jid) : "")); return ph && ph !== t ? ph : ""; })()) : "";
 
   return (
     <SearchCtx.Provider value={searchTerm}>
     <div className={"app" + (infoOpen && chat && !aiChatOpen ? " with-ai" : "")}>
       <nav className="rail" data-tauri-drag-region>
-        <button className={"railbtn" + (!archivedMode && view === "chats" ? " on" : "")} title="Sohbetler" onClick={() => { setView("chats"); setArchivedMode(false); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}>
+        <button className={"railbtn" + (!archivedMode && view === "chats" ? " on" : "")} title={tx("Sohbetler")} onClick={() => { setView("chats"); setArchivedMode(false); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}>
           <Icon name="chat" size={23} />{totalUnread > 0 && <b>{totalUnread > 99 ? "99+" : totalUnread}</b>}
         </button>
-        <button className={"railbtn" + (view === "updates" ? " on" : "")} title="Güncellemeler" onClick={() => { setView("updates"); setUpdKey((k) => k + 1); }}><Icon name="updates" size={23} /></button>
-        <button className={"railbtn" + (archivedMode && view === "chats" ? " on" : "")} title="Arşivlenmiş" onClick={() => { setView("chats"); setArchivedMode(true); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}><Icon name="archive" size={23} /></button>
+        <button className={"railbtn" + (view === "updates" ? " on" : "")} title={tx("Güncellemeler")} onClick={() => { setView("updates"); setUpdKey((k) => k + 1); }}><Icon name="updates" size={23} /></button>
+        <button className={"railbtn" + (archivedMode && view === "chats" ? " on" : "")} title={tx("Arşivlenmiş")} onClick={() => { setView("chats"); setArchivedMode(true); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}><Icon name="archive" size={23} /></button>
         <div className="grow" data-tauri-drag-region />
-        <button className={"railbtn watch" + (watch ? " live" : "")} title={watch ? "Mesaj izleme açık (kapatmak için tıkla)" : "Gelen mesajları AI ile izle"} onClick={toggleWatch}><WatchIcon on={watch} /></button>
-        <button className={"railbtn" + (aiChatOpen ? " on" : "")} title="AI sohbet: mesajlarına soru sor" onClick={() => { setAiChatOpen(!aiChatOpen); setView("chats"); setInfoOpen(false); }}><Icon name="sparkles" size={23} /></button>
-        <button className={"railbtn" + (mcpOpen ? " on" : "")} title="MCP: Claude Code'u WhatsApp'a bağla" onClick={() => setMcpOpen(true)}><Icon name="plug" size={23} /></button>
-        <button className="railbtn" title="Yıldızlı mesajlar" onClick={() => setStarredOpen(true)}><Icon name="star" size={23} /></button>
-        <button className="railbtn" title="Ayarlar" onClick={() => setSettings(true)}><Icon name="sliders" size={23} /></button>
+        <button className={"railbtn watch" + (watch ? " live" : "")} title={watch ? tx("Mesaj izleme açık (kapatmak için tıkla)") : tx("Gelen mesajları AI ile izle")} onClick={toggleWatch}><WatchIcon on={watch} /></button>
+        <button className={"railbtn" + (aiChatOpen ? " on" : "")} title={tx("AI sohbet: mesajlarına soru sor")} onClick={() => { setAiChatOpen(!aiChatOpen); setView("chats"); setInfoOpen(false); }}><Icon name="sparkles" size={23} /></button>
+        <button className={"railbtn" + (mcpOpen ? " on" : "")} title={tx("MCP: Claude Code'u WhatsApp'a bağla")} onClick={() => setMcpOpen(true)}><Icon name="plug" size={23} /></button>
+        <button className="railbtn" title={tx("Yıldızlı mesajlar")} onClick={() => setStarredOpen(true)}><Icon name="star" size={23} /></button>
+        <button className="railbtn" title={tx("Ayarlar")} onClick={() => setSettings(true)}><Icon name="sliders" size={23} /></button>
         <button className="me" title="Profil" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setProfileMenu({ x: r.right + 8, y: r.top - 100 }); }}><Avatar name="Ben" id={me ? phoneOf(me) + "@s.whatsapp.net" : "me"} size={38} /></button>
       </nav>
       {view === "updates" ? (
@@ -570,20 +571,20 @@ export default function App() {
       {aiChatOpen && view === "chats" ? (
         <AiChat config={cfg} onConfig={setCfg} onSettings={() => setSettings(true)} seed={aiChat} onClose={() => setAiChatOpen(false)} />
       ) : chat ? (
-        <ChatView key={chat.jid} chat={chat} title={channelNames[chat.jid] || titleOf(chat.jid)} subtitle={chat.jid.endsWith("@newsletter") ? "Kanal" : typingText(chat.jid) || subtitle} isTyping={!!typingText(chat.jid)} messages={shown} loaded={messages.chat === active} me={me} meName={meName} focusId={focusId} who={who}
+        <ChatView key={chat.jid} chat={chat} title={channelNames[chat.jid] || titleOf(chat.jid)} subtitle={chat.jid.endsWith("@newsletter") ? tx("Kanal") : typingText(chat.jid) || subtitle} isTyping={!!typingText(chat.jid)} messages={shown} loaded={messages.chat === active} me={me} meName={meName} focusId={focusId} who={who}
           hasMore={shown.length >= limit} onMore={() => setLimit((l) => l + PAGE)} onRefresh={() => { refreshMessages(); refreshChats(); }}
           onAiAction={aiAction} ap={aps[chat.jid] || AP_DEFAULT} onAp={(p) => setAp(chat.jid, p)}
           draft={drafts[chat.jid] || ""} setDraft={(s) => setDrafts((d) => ({ ...d, [chat.jid]: s }))}
           digest={digest && digest.chat === chat.jid ? digest : null} onDigestClose={() => { digestRun.current++; setDigest(null); }} urgency={chat.urgency} urgencyReason={chat.urgency_reason} onClearUrgency={() => done(api.setUrgency(chat.jid, 0, ""))} unreadAtOpen={openUnread.chat === chat.jid ? openUnread.n : 0} members={memberNames} groupMembers={groupInfo && groupInfo.jid === chat.jid ? groupInfo.info.members : undefined} onOpenInfo={() => { setInfoOpen(true); }} quoteName={quoteName} fmt={fmt}
           onChatMenu={openChatMenu} onForward={setForwarding}
-          onInfo={(m) => setInfo({ title: "Mesaj bilgisi", lines: [["Gönderen", who(m).name], ["Zaman", new Date(m.ts * 1000).toLocaleString("tr-TR")], ["Tür", m.kind], ["Durum", m.from_me ? ["Gönderiliyor", "Gönderildi", "İletildi", "Okundu"][Math.max(0, m.status)] || "Hata" : "Alındı"]] })} />
+          onInfo={(m) => setInfo({ title: tx("Mesaj bilgisi"), lines: [[tx("Gönderen"), who(m).name], [tx("Zaman"), new Date(m.ts * 1000).toLocaleString("tr-TR")], [tx("Tür"), m.kind], [tx("Durum"), m.from_me ? [tx("Gönderiliyor"), tx("Gönderildi"), tx("İletildi"), tx("Okundu")][Math.max(0, m.status)] || tx("Hata") : tx("Alındı")]] })} />
       ) : view === "updates" ? (
         <UpdatesHome mine={myStatus} me={me} onView={setStatusOpen} onPosted={() => setUpdKey((k) => k + 1)} />
       ) : (
         <section className="chatview empty-state" data-tauri-drag-region>
           <div className="big">AIWP</div>
-          <p>Bir sohbet seç ya da numarayı arama kutusuna yaz.</p>
-          <p className="muted">Mesajların uçtan uca şifreli; bu bilgisayarda saklanır.</p>
+          <p>{tx("Bir sohbet seç ya da numarayı arama kutusuna yaz.")}</p>
+          <p className="muted">{tx("Mesajların uçtan uca şifreli; bu bilgisayarda saklanır.")}</p>
         </section>
       )}
       {infoOpen && chat && (() => {
@@ -596,12 +597,12 @@ export default function App() {
         );
       })()}
       {mcpOpen && <McpModal onClose={() => setMcpOpen(false)} />}
-      {newGroup && <NewGroupModal chats={chats} onClose={() => setNewGroup(false)} onCreated={(jid) => { setNewGroup(false); refreshChats(); setView("chats"); setArchivedMode(false); setActive(jid); setFocusId(""); flash("Grup oluşturuldu"); }} />}
+      {newGroup && <NewGroupModal chats={chats} onClose={() => setNewGroup(false)} onCreated={(jid) => { setNewGroup(false); refreshChats(); setView("chats"); setArchivedMode(false); setActive(jid); setFocusId(""); flash(tx("Grup oluşturuldu")); }} />}
       {starredOpen && <StarredModal titleOf={titleOf} onClose={() => setStarredOpen(false)} onOpen={(c, id) => { setView("chats"); setArchivedMode(false); setActive(c); setFocusId(id); }} />}
       {settings && <Settings config={cfg} onChange={setCfg} onClose={() => setSettings(false)} onLogout={() => api.logout().then(() => setSettings(false))} />}
       {chatMenu && <Menu x={chatMenu.x} y={chatMenu.y} items={chatMenuItems(chatMenu.c)} onClose={() => setChatMenu(null)} />}
-      {forwarding && <ForwardDialog title="Mesajı ilet" preview={forwarding.text || forwarding.kind} chats={chats} titleOf={titleOf} onClose={() => setForwarding(null)}
-        onSend={(to) => { const m = forwarding; setForwarding(null); api.forward(m.chat, m.id, to).then(() => { flash("Mesaj iletildi"); refreshChats(); }).catch((e) => flash(String(e))); }} />}
+      {forwarding && <ForwardDialog title={tx("Mesajı ilet")} preview={forwarding.text || forwarding.kind} chats={chats} titleOf={titleOf} onClose={() => setForwarding(null)}
+        onSend={(to) => { const m = forwarding; setForwarding(null); api.forward(m.chat, m.id, to).then(() => { flash(tx("Mesaj iletildi")); refreshChats(); }).catch((e) => flash(String(e))); }} />}
       {picker && <ForwardDialog title={picker.title} preview="" chats={picker.onePerson ? chats.filter((c) => !c.is_group) : chats} titleOf={titleOf} onClose={() => setPicker(null)} onSend={(to) => { const p = picker; setPicker(null); p.cb(to); }} />}
       {info && (
         <div className="modal" onClick={() => setInfo(null)} onKeyDown={(e) => e.key === "Escape" && setInfo(null)}>
@@ -613,9 +614,9 @@ export default function App() {
       )}
       {profileMenu && <Menu x={profileMenu.x} y={profileMenu.y} onClose={() => setProfileMenu(null)} items={[
         { label: "Profilim", icon: "user", onClick: () => setProfile(true) },
-        { label: "Ayarlar", icon: "sliders", onClick: () => setSettings(true) },
+        { label: tx("Ayarlar"), icon: "sliders", onClick: () => setSettings(true) },
         { sep: true },
-        { label: "Oturumu kapat", icon: "logout", danger: true, onClick: async () => { if (await ask("WhatsApp oturumu kapatılsın mı? Yeniden QR okutman gerekir.", { title: "Oturumu kapat", kind: "warning", okLabel: "Kapat", cancelLabel: "Vazgeç" })) api.logout(); } },
+        { label: tx("Oturumu kapat"), icon: "logout", danger: true, onClick: async () => { if (await ask(tx("WhatsApp oturumu kapatılsın mı? Yeniden QR okutman gerekir."), { title: tx("Oturumu kapat"), kind: "warning", okLabel: tx("Kapat"), cancelLabel: tx("Vazgeç") })) api.logout(); } },
       ]} />}
       {profile && (
         <div className="modal" onClick={() => setProfile(false)}>
@@ -623,7 +624,7 @@ export default function App() {
             <header><h2>Profilim</h2><button className="icon" onClick={() => setProfile(false)}><Icon name="x" size={20} /></button></header>
             <div style={{ margin: "18px 0 10px", display: "inline-block", position: "relative" }}>
               <Avatar name="Ben" id={phoneOf(me) + "@s.whatsapp.net"} size={150} />
-              <button className="ip-camera" title="Fotoğrafı değiştir" onClick={async () => { const p = await open({ multiple: false, filters: [{ name: "Görsel", extensions: ["png", "jpg", "jpeg", "webp"] }] }); if (typeof p === "string") api.setMyPicture(p).then(() => flash("Profil fotoğrafı güncellendi")).catch((e) => flash(String(e))); }}><Icon name="image" size={20} /></button>
+              <button className="ip-camera" title={tx("Fotoğrafı değiştir")} onClick={async () => { const p = await open({ multiple: false, filters: [{ name: tx("Görsel"), extensions: ["png", "jpg", "jpeg", "webp"] }] }); if (typeof p === "string") api.setMyPicture(p).then(() => flash(tx("Profil fotoğrafı güncellendi"))).catch((e) => flash(String(e))); }}><Icon name="image" size={20} /></button>
             </div>
             <div style={{ fontSize: 18 }}>{formatPhone(phoneOf(me))}</div>
             <p className="muted">WhatsApp numaran</p>
@@ -653,7 +654,7 @@ function ForwardDialog({ title, preview, chats, titleOf, onSend, onClose }: { ti
       <div className="modal-card small" onClick={(e) => e.stopPropagation()}>
         <header><h2>{title}</h2><button className="icon" onClick={onClose}><Icon name="x" size={20} /></button></header>
         {preview && <p className="muted fwdprev">{preview}</p>}
-        <div className="search"><Icon name="search" size={17} /><input autoFocus placeholder="Sohbet ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="search"><Icon name="search" size={17} /><input autoFocus placeholder={tx("Sohbet ara")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="fwdlist">
           {list.slice(0, 80).map((c) => (
             <div key={c.jid} className="chat" onClick={() => onSend(c.jid)}><Avatar name={titleOf(c.jid)} id={c.jid} size={40} /><div className="meta"><div className="title">{titleOf(c.jid)}</div></div></div>

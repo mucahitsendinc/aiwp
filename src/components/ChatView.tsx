@@ -11,6 +11,7 @@ import { useAiRunner } from "../ai";
 import { LANGS, cacheGet, cachePut, detectLang, getXl, setXl, translateBatch, type Xl } from "../xlate";
 import { copyImage } from "../clip";
 import { EmojiPicker } from "./EmojiPicker";
+import { tx } from "../i18n";
 
 const QUICK = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -64,12 +65,12 @@ export function ChatView(p: Props) {
     if (!todo.length) return;
     trBusy.current = true;
     const items = todo.map((x) => ({ k: chat.jid + "|" + x.id, text: x.text }));
-    translateBatch(runAi, items, "Türkçe").then((out) => {
+    translateBatch(runAi, items, tx("Türkçe")).then((out) => {
       const add: Record<string, string> = {};
       for (const it of items) add[it.k] = out[it.k] ?? "";
       if (!Object.keys(out).length) todo.forEach((x) => trFail.current.add(x.id));
       cachePut(add); setTrs((p) => ({ ...p, ...add }));
-    }).catch((e) => { todo.forEach((x) => trFail.current.add(x.id)); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: "Çeviri yapılamadı: " + String(e).slice(0, 100) })); } })
+    }).catch((e) => { todo.forEach((x) => trFail.current.add(x.id)); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çeviri yapılamadı:") + String(e).slice(0, 100) })); } })
       .finally(() => { trBusy.current = false; setTrs((p) => ({ ...p })); });
   }, [xl.on, messages, trs]); // eslint-disable-line
   // Sesli mesajlar: yazıya çevir (Whisper) sonra Türkçeye çevir
@@ -84,22 +85,22 @@ export function ChatView(p: Props) {
     (async () => {
       const path = await api.download(m.chat, m.id);
       const orig = (await api.transcribeAudio(path)).trim();
-      if (!orig) { cachePut({ [k]: "(ses anlaşılamadı)" }); setTrs((p) => ({ ...p, [k]: "(ses anlaşılamadı)" })); return; }
-      const out = await translateBatch(runAi, [{ k, text: orig }], "Türkçe");
+      if (!orig) { cachePut({ [k]: tx("(ses anlaşılamadı)") }); setTrs((p) => ({ ...p, [k]: tx("(ses anlaşılamadı)") })); return; }
+      const out = await translateBatch(runAi, [{ k, text: orig }], tx("Türkçe"));
       const tr = (out[k] || "").trim();
       const val = "🎙 " + orig + (tr && tr.toLowerCase() !== orig.toLowerCase() ? "\n→ " + tr : "");
       cachePut({ [k]: val }); setTrs((p) => ({ ...p, [k]: val }));
-    })().catch((e) => { vFail.current.add(m.id); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: "Sesli mesaj çevrilemedi: " + String(e).slice(0, 120) })); } })
+    })().catch((e) => { vFail.current.add(m.id); if (!xlWarned.current) { xlWarned.current = true; window.dispatchEvent(new CustomEvent("toast", { detail: tx("Sesli mesaj çevrilemedi:") + String(e).slice(0, 120) })); } })
       .finally(() => { vBusy.current = false; setTrs((p) => ({ ...p })); });
   }, [xl.on, messages, trs]); // eslint-disable-line
   const autoDetect = async () => {
-    setXlBusy("Algılanıyor…");
+    setXlBusy(tx("Algılanıyor…"));
     try {
       const s = messages.filter((x) => !x.from_me && x.kind === "text" && x.text.length > 3).slice(-6).map((x) => x.text);
-      if (!s.length) { setXlBusy("Karşı tarafın yazdığı mesaj yok"); return; }
+      if (!s.length) { setXlBusy(tx("Karşı tarafın yazdığı mesaj yok")); return; }
       const l = await detectLang(runAi, s);
-      if (l && l !== "Türkçe") { updXl({ lang: l, on: true }); setXlBusy("Algılandı: " + l); } else setXlBusy(l === "Türkçe" ? "Karşı taraf Türkçe yazıyor" : "Algılanamadı");
-    } catch (e) { setXlBusy("Hata: " + String(e).slice(0, 80)); }
+      if (l && l !== "Türkçe") { updXl({ lang: l, on: true }); setXlBusy(tx("Algılandı:") + l); } else setXlBusy(l === "Türkçe" ? tx("Karşı taraf Türkçe yazıyor") : tx("Algılanamadı"));
+    } catch (e) { setXlBusy(tx("Hata:") + String(e).slice(0, 80)); }
   };
   useEffect(() => { setDgOpen(false); }, [chat.jid]);
   useEffect(() => { setEditMsg(null); }, [chat.jid]);
@@ -220,25 +221,25 @@ export function ChatView(p: Props) {
 
   const msgMenu = (m: Msg): MenuItem[] => {
     const items: MenuItem[] = [
-      { label: "Yanıtla", icon: "reply", onClick: () => setReply(m) },
+      { label: tx("Yanıtla"), icon: "reply", onClick: () => setReply(m) },
     ];
-    if (m.kind === "image" && m.media_path) items.push({ label: "Resmi kopyala", icon: "copy", onClick: () => copyImage(fileUrl(m.media_path)).catch(() => {}) });
-    if (!m.deleted) items.push({ label: m.starred ? "Yıldızı kaldır" : "Yıldızla", icon: "star", onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
-    if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: "Düzenle", icon: "newchat", onClick: () => setEditMsg(m) });
-    if (!m.deleted) items.push({ label: "Hatırlat", icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: "Hatırlatma kuruldu: " + p.label })); } })) });
-    if (m.text) items.push({ label: "Kopyala", icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
-    if (m.kind === "sticker" && m.media_path) items.push({ label: "Favorilere ekle", icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: "Çıkartma favorilere eklendi" }))).catch(() => {}) });
-    if (!m.deleted) items.push({ label: "İlet", icon: "forward", onClick: () => onForward(m) });
+    if (m.kind === "image" && m.media_path) items.push({ label: tx("Resmi kopyala"), icon: "copy", onClick: () => copyImage(fileUrl(m.media_path)).catch(() => {}) });
+    if (!m.deleted) items.push({ label: m.starred ? tx("Yıldızı kaldır") : tx("Yıldızla"), icon: "star", onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
+    if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: tx("Düzenle"), icon: "newchat", onClick: () => setEditMsg(m) });
+    if (!m.deleted) items.push({ label: tx("Hatırlat"), icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: tx("Hatırlatma kuruldu:") + p.label })); } })) });
+    if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
+    if (m.kind === "sticker" && m.media_path) items.push({ label: tx("Favorilere ekle"), icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çıkartma favorilere eklendi") }))).catch(() => {}) });
+    if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward(m) });
     if (m.text) {
       items.push({ sep: true });
-      items.push({ label: "AI ile açıkla", icon: "sparkles", onClick: () => onAiAction("explain", m) });
-      items.push({ label: "AI ile çevir", icon: "globe", onClick: () => onAiAction("translate", m) });
+      items.push({ label: tx("AI ile açıkla"), icon: "sparkles", onClick: () => onAiAction("explain", m) });
+      items.push({ label: tx("AI ile çevir"), icon: "globe", onClick: () => onAiAction("translate", m) });
     }
     items.push({ sep: true });
-    items.push({ label: "Mesaj bilgisi", icon: "info", onClick: () => onInfo(m) });
-    items.push({ label: "Benim için sil", icon: "trash", onClick: () => api.deleteLocal(m.chat, m.id).then(onRefresh) });
+    items.push({ label: tx("Mesaj bilgisi"), icon: "info", onClick: () => onInfo(m) });
+    items.push({ label: tx("Benim için sil"), icon: "trash", onClick: () => api.deleteLocal(m.chat, m.id).then(onRefresh) });
     if (!m.deleted && (m.from_me || m.chat.endsWith("@g.us"))) {
-      items.push({ label: "Herkesten sil", icon: "trash", danger: true, onClick: () => api.revoke(m.chat, m.id) });
+      items.push({ label: tx("Herkesten sil"), icon: "trash", danger: true, onClick: () => api.revoke(m.chat, m.id) });
     }
     return items;
   };
@@ -254,20 +255,20 @@ export function ChatView(p: Props) {
           {chat.is_group && members.length > 0 && !isTyping ? <MemberLine names={members} /> : <div className={"sub" + (isTyping ? " typingnow" : "")}>{isTyping ? subtitle : subtitle}</div>}
         </div>
         <div className="actions">
-          <button className={"icon" + (xl.on ? " on" : "")} title="Çeviri modu: ortak dilde konuş" onClick={() => setXlOpen((v) => !v)}><Icon name="globe" size={21} /></button>
-          <button className="icon" title="Bu sohbeti AI sohbetinde özetle" onClick={() => onAiAction("summary")}><Icon name="sparkles" size={21} /></button>
+          <button className={"icon" + (xl.on ? " on" : "")} title={tx("Çeviri modu: ortak dilde konuş")} onClick={() => setXlOpen((v) => !v)}><Icon name="globe" size={21} /></button>
+          <button className="icon" title={tx("Bu sohbeti AI sohbetinde özetle")} onClick={() => onAiAction("summary")}><Icon name="sparkles" size={21} /></button>
           {xlOpen && (
             <div className="popover xlpop" onClick={(e) => e.stopPropagation()}>
-              <b>Çeviri modu</b>
-              <p className="muted">Açıkken karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.</p>
-              <label className="mcprow"><input type="checkbox" checked={xl.on} onChange={(e) => updXl({ on: e.target.checked })} /> <b>Bu sohbette aç</b></label>
+              <b>{tx("Çeviri modu")}</b>
+              <p className="muted">{tx("Açıkken karşı tarafın mesajlarının altında Türkçesi görünür. Sen Türkçe yazarsın; gönderirken seçtiğin dile çevrilir ve altına Türkçen eklenir.")}</p>
+              <label className="mcprow"><input type="checkbox" checked={xl.on} onChange={(e) => updXl({ on: e.target.checked })} /> <b>{tx("Bu sohbette aç")}</b></label>
               <div className="row"><span>Ortak dil:</span><select value={xl.lang} onChange={(e) => updXl({ lang: e.target.value })}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
-              <button className="pill" onClick={autoDetect}>Karşı tarafın dilini algıla</button>
+              <button className="pill" onClick={autoDetect}>{tx("Karşı tarafın dilini algıla")}</button>
               {xlBusy && <small className="muted">{xlBusy}</small>}
-              <button className="pill" onClick={() => setXlOpen(false)}>Tamam</button>
+              <button className="pill" onClick={() => setXlOpen(false)}>{tx("Tamam")}</button>
             </div>
           )}
-          <button className="icon" title="Menü" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>
+          <button className="icon" title={tx("Menü")} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onChatMenu(chat, r.right - 240, r.bottom + 4); }}><Icon name="more" size={22} /></button>
         </div>
       </header>
       {urgency >= 15 && (
@@ -283,7 +284,7 @@ export function ChatView(p: Props) {
           if (el.scrollTop < 160 && loaded) loadMore();
         }}>
         <div ref={inner} className="inner">
-          {loaded && (hasMore || asking) && <div className="older">{asking ? "Telefondan eski mesajlar isteniyor…" : "Eski mesajlar yükleniyor…"}</div>}
+          {loaded && (hasMore || asking) && <div className="older">{asking ? tx("Telefondan eski mesajlar isteniyor…") : tx("Eski mesajlar yükleniyor…")}</div>}
           {messages.map((m) => {
             const day = fmtDay(m.ts);
             const sep = day !== prevDay;
@@ -294,18 +295,18 @@ export function ChatView(p: Props) {
             return (
               <div key={m.id}>
                 {sep && <div className="daysep"><span>{day}</span></div>}
-                {divider && divider.chat === chat.jid && divider.id === m.id && <div className="unreaddiv"><span>{divider.n} okunmamış mesaj</span></div>}
+                {divider && divider.chat === chat.jid && divider.id === m.id && <div className="unreaddiv"><span>{divider.n} {tx("okunmamış mesaj")}</span></div>}
                 <Bubble m={m} quoteName={quoteName(m)} fmt={fmt} showSender={chat.is_group} senderName={w.name} senderSub={w.sub} highlight={m.id === focusId} tr={xl.on ? ((t) => (t && t.trim().toLowerCase() !== m.text.trim().toLowerCase() ? t : undefined))(trs[chat.jid + "|" + m.id]) : undefined}
                   selfJid={me} selfName={meName} groupedWithPrev={cont} onMenu={(mm, x, y) => setMenu({ m: mm, x, y })} />
               </div>
             );
           })}
-          {loaded && messages.length === 0 && <p className="empty">Bu sohbette henüz mesaj yok.</p>}
+          {loaded && messages.length === 0 && <p className="empty">{tx("Bu sohbette henüz mesaj yok.")}</p>}
         </div>
       </div>
       {digest && !dgOpen && (
-        <button className={"dgbadge" + (digest.about_me && !digest.loading ? " me" : "")} onClick={() => setDgOpen(true)} title="AI önerisini aç">
-          <Icon name="sparkles" size={15} />{digest.loading ? "AI inceleniyor…" : digest.err ? "AI özeti alınamadı" : digest.about_me ? "AI önerisi · seninle ilgili" : "AI önerisi"}
+        <button className={"dgbadge" + (digest.about_me && !digest.loading ? " me" : "")} onClick={() => setDgOpen(true)} title={tx("AI önerisini aç")}>
+          <Icon name="sparkles" size={15} />{digest.loading ? "AI inceleniyor…" : digest.err ? tx("AI özeti alınamadı") : digest.about_me ? tx("AI önerisi · seninle ilgili") : tx("AI önerisi")}
         </button>
       )}
       {away && <button className="todown" title="En alta in" onClick={toBottom}><Icon name="down" size={22} />{below > 0 && <b>{below}</b>}</button>}
@@ -314,16 +315,16 @@ export function ChatView(p: Props) {
         <div className="digest slideup">
           <Icon name="sparkles" size={18} className="dg-ico" />
           <div className="dg-body">
-            {digest.loading ? <span className="dg-load">Okunmamış mesajlar inceleniyor…</span> : digest.err ? <span className="dg-load">Özet çıkarılamadı: {digest.err.slice(0, 120)}</span> : (
+            {digest.loading ? <span className="dg-load">{tx("Okunmamış mesajlar inceleniyor…")}</span> : digest.err ? <span className="dg-load">{tx("Özet çıkarılamadı:")} {digest.err.slice(0, 120)}</span> : (
               <>
-                <div className="dg-top"><b>Okunmamışlar</b><span className={"dg-tag " + (digest.about_me ? "me" : "no")}>{digest.about_me ? "Seninle ilgili" : "Seninle ilgili değil"}</span></div>
+                <div className="dg-top"><b>{tx("Okunmamışlar")}</b><span className={"dg-tag " + (digest.about_me ? "me" : "no")}>{digest.about_me ? "Seninle ilgili" : tx("Seninle ilgili değil")}</span></div>
                 <p>{digest.summary}</p>
                 {digest.replies.length > 0 && (
                   <div className="dg-replies">
                     {digest.replies.map((r, i) => (
                       <span key={i} className="dg-chip">
-                        <button className="dg-send" title="Gönder" onClick={() => { api.sendText(chat.jid, r).then(onRefresh).catch(() => {}); onDigestClose(); }}>{r}</button>
-                        <button className="dg-edit" title="Düzenlemek için taslağa al" onClick={() => { setDraft(r); onDigestClose(); }}><Icon name="send" size={12} /></button>
+                        <button className="dg-send" title={tx("Gönder")} onClick={() => { api.sendText(chat.jid, r).then(onRefresh).catch(() => {}); onDigestClose(); }}>{r}</button>
+                        <button className="dg-edit" title={tx("Düzenlemek için taslağa al")} onClick={() => { setDraft(r); onDigestClose(); }}><Icon name="send" size={12} /></button>
                       </span>
                     ))}
                   </div>
@@ -331,19 +332,19 @@ export function ChatView(p: Props) {
               </>
             )}
           </div>
-          <button className="icon" title="Küçült" onClick={() => setDgOpen(false)}><Icon name="down" size={18} /></button>
-          <button className="icon" title="Kapat" onClick={() => { setDgOpen(false); onDigestClose(); }}><Icon name="x" size={17} /></button>
+          <button className="icon" title={tx("Küçült")} onClick={() => setDgOpen(false)}><Icon name="down" size={18} /></button>
+          <button className="icon" title={tx("Kapat")} onClick={() => { setDgOpen(false); onDigestClose(); }}><Icon name="x" size={17} /></button>
         </div>
       )}
-      {drag && <div className="dropzone">Göndermek için bırak</div>}
-      {chat.jid.endsWith("@newsletter") ? <div className="readonly">Bu bir kanal: yalnızca okunabilir</div> : <Composer chat={chat.jid} reply={reply} replyName={reply ? who(reply).name : ""} personaName={title} onCancelReply={() => setReply(null)} onSent={onRefresh}
+      {drag && <div className="dropzone">{tx("Göndermek için bırak")}</div>}
+      {chat.jid.endsWith("@newsletter") ? <div className="readonly">{tx("Bu bir kanal: yalnızca okunabilir")}</div> : <Composer chat={chat.jid} reply={reply} replyName={reply ? who(reply).name : ""} personaName={title} onCancelReply={() => setReply(null)} onSent={onRefresh}
         draft={draft} setDraft={setDraft} xl={xl} edit={editMsg} onCancelEdit={() => setEditMsg(null)} ap={ap} onAp={onAp} groupMembers={chat.is_group ? groupMembers : undefined} />}
       {menu && (
         <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={msgMenu(menu.m)}
           header={
             <div className="ctx-react">
               {QUICK.map((e) => <button key={e} onClick={() => { api.react(menu.m.chat, menu.m.id, e); setMenu(null); }}>{e}</button>)}
-              <button className="plus" title="Diğer emojiler" onClick={() => { setReactPicker({ m: menu.m, x: menu.x, y: menu.y }); setMenu(null); }}><Icon name="plus" size={18} /></button>
+              <button className="plus" title={tx("Diğer emojiler")} onClick={() => { setReactPicker({ m: menu.m, x: menu.x, y: menu.y }); setMenu(null); }}><Icon name="plus" size={18} /></button>
             </div>
           } />
       )}

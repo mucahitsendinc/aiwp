@@ -13,3 +13,4 @@ src-tauri/gen/schemas
 *.db
 *.db-wal
 *.db-shm
+scripts/.keys*.json

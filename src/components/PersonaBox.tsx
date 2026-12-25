@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useAiRunner } from "../ai";
 import { Icon } from "./Icon";
+import { tx } from "../i18n";
 
 const GEN_SYSTEM = `Sen, kullanıcının (sohbette "Ben") WhatsApp'ta bir kişiyle nasıl yazıştığını analiz eden bir asistansın.
 Verilen konuşmalardan (birebir sohbet ve kişinin bulunduğu gruplar) çıkar:
@@ -20,7 +21,7 @@ export function PersonaBox({ jid, name, compact }: { jid: string; name: string; 
   const change = (t: string) => { setText(t); clearTimeout(timer.current); timer.current = window.setTimeout(() => api.personaSet(jid, t), 500); };
   const gen = async () => {
     if (busy) return;
-    if (text.trim() && !confirm("Mevcut not silinip yerine otomatik oluşturulan yazılsın mı?")) return;
+    if (text.trim() && !confirm(tx("Mevcut not silinip yerine otomatik oluşturulan yazılsın mı?"))) return;
     setBusy(true); setErr("");
     try {
       const mat = await api.personaMaterial(jid);
@@ -32,9 +33,9 @@ export function PersonaBox({ jid, name, compact }: { jid: string; name: string; 
   };
   return (
     <div className={"persona" + (compact ? " compact" : "")}>
-      <div className="phead"><b>AI notu</b><button className="pill" disabled={busy || !loaded} onClick={gen}><Icon name="sparkles" size={14} /> {busy ? "Hazırlanıyor…" : "Otomatik oluştur"}</button></div>
+      <div className="phead"><b>AI notu</b><button className="pill" disabled={busy || !loaded} onClick={gen}><Icon name="sparkles" size={14} /> {busy ? tx("Hazırlanıyor…") : tx("Otomatik oluştur")}</button></div>
       <textarea rows={compact ? 4 : 6} disabled={!loaded} placeholder={`${name} için AI'a not: nasıl biri, nasıl konuşulmalı, nelerden kaçınılmalı. Örn: "Sürekli yeni şeyler ister; altyapımızda olmayan işler için 'geliştirme olarak değerlendirilecek' de, söz verme."`} value={text} onChange={(e) => change(e.target.value)} />
-      <small className="muted">Oyalama modu ve AI cevapları bu notu sistem talimatı olarak kullanır. "Otomatik oluştur", bu kişiyle ve ortak gruplardaki yazışma tarzına bakar.</small>
+      <small className="muted">{tx("Oyalama modu ve AI cevapları bu notu sistem talimatı olarak kullanır. \"Otomatik oluştur\", bu kişiyle ve ortak gruplardaki yazışma tarzına bakar.")}</small>
       {err && <div className="poll-err">{err}</div>}
     </div>
   );

@@ -27,6 +27,8 @@
 - ⏰ Zamanlı mesaj, hatırlatıcı, "yanıt bekleyen" filtresi.
 - 🔌 **MCP sunucusu** — Claude Code veya başka bir MCP istemcisi yerel uygulaman üzerinden mesaj okuyup arayıp gönderebilir (jetonlu, yalnızca localhost).
 
+**Diller** — Türkçe ve İngilizce arayüz (otomatik algılanır, *Ayarlar → Görünüm*'den değişir); yeni dil eklemek tek bir JSON dosyası: [CONTRIBUTING](CONTRIBUTING.md).
+
 **Temalar** — Minecraft, Cyberpunk, Synthwave, Matrix, Retro Amber (CRT), Game Boy, Uzay, Dracula, Nord, Sakura ve daha fazlası dahil 16 tema.
 
 | Cyberpunk | Minecraft | Synthwave |
