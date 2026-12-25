@@ -1297,6 +1297,51 @@ pub async fn save_media(app: AppHandle, src: String, place: String, name: String
     Ok(dst.to_string_lossy().to_string())
 }
 
+// ------------------------------------------------------------------ Gizlilik ve engellenenler
+
+use whatsapp_rust::privacy_settings::{PrivacyCategory as PC, PrivacyValue as PV};
+fn pcat(c: &str) -> Option<PC> {
+    Some(match c { "last" => PC::Last, "online" => PC::Online, "profile" => PC::Profile, "status" => PC::Status, "groupadd" => PC::GroupAdd, "readreceipts" => PC::ReadReceipts, "calladd" => PC::CallAdd, _ => return None })
+}
+fn pval(v: &str) -> Option<PV> {
+    Some(match v { "all" => PV::All, "contacts" => PV::Contacts, "none" => PV::None, "contact_blacklist" => PV::ContactBlacklist, "match_last_seen" => PV::MatchLastSeen, "known" => PV::Known, _ => return None })
+}
+
+#[derive(serde::Serialize)]
+pub struct PrivacyItem { pub category: String, pub value: String }
+
+#[tauri::command]
+pub async fn privacy_get(st: St<'_>) -> R<Vec<PrivacyItem>> {
+    let client = st.client().map_err(e)?;
+    let r = client.fetch_privacy_settings().await.map_err(e)?;
+    let mut out = vec![];
+    for c in ["last", "online", "profile", "status", "groupadd", "readreceipts", "calladd"] {
+        if let Some(cat) = pcat(c) {
+            if let Some(v) = r.get_value(&cat) { out.push(PrivacyItem { category: c.into(), value: v.as_str().to_string() }); }
+        }
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn privacy_set(st: St<'_>, category: String, value: String) -> R<()> {
+    let client = st.client().map_err(e)?;
+    let cat = pcat(&category).ok_or("Geçersiz ayar")?;
+    let val = pval(&value).ok_or("Geçersiz değer")?;
+    if !cat.is_valid_value(&val) { return Err("Bu ayar için geçersiz değer".into()); }
+    client.set_privacy_setting(cat, val).await.map(|_| ()).map_err(e)
+}
+
+#[derive(serde::Serialize)]
+pub struct BlockedOut { pub jid: String, pub name: String }
+
+#[tauri::command]
+pub async fn blocklist(st: St<'_>) -> R<Vec<BlockedOut>> {
+    let client = st.client().map_err(e)?;
+    let l = client.blocking().get_blocklist().await.map_err(e)?;
+    Ok(l.into_iter().map(|b| { let jid = b.jid.to_string(); BlockedOut { name: crate::wa::label_of(&st, &jid), jid } }).collect())
+}
+
 // ------------------------------------------------------------------ Güncellemeler: durumlar ve kanallar
 
 #[derive(serde::Serialize)]

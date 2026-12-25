@@ -1,3 +1,4 @@
+import { PrivacySettings } from "./PrivacySettings";
 import { SoundSettings } from "./SoundSettings";
 import { useEffect, useState } from "react";
 import { api, fileUrl, type AiConfig, type Provider } from "../api";
@@ -89,6 +90,7 @@ export function Settings({ config, onChange, onClose, onLogout }: { config: AiCo
           ))}
         </div>
         <SoundSettings />
+        <PrivacySettings />
         <h3>{tx("Ses klonu: kendi sesinle yabancı dilde konuş")}</h3>
         <p className="muted">{tx("Çeviri modundayken sesli mesaj kaydettiğinde ses yazıya çevrilir, seçilen dile çevrilir ve")} <b>{tx("senin sesinle")}</b> {tx("okunup gönderilir. Her şey bilgisayarında çalışır (XTTS + Whisper); yaklaşık 4–5 GB indirir.")}</p>
         <div className="row" style={{ flexWrap: "wrap" }}>
