@@ -129,6 +129,17 @@ impl Db {
             }
         }
         let _ = c.execute("CREATE INDEX IF NOT EXISTS idx_msg_chat_ts ON messages(chat, ts)", []);
+        // Hızlı mesaj arama: trigram FTS5 (alt dize eşleşmesi, ≥3 karakter). Harici içerik tablosu, tetikleyicilerle senkron.
+        let had_fts: bool = c.query_row("SELECT count(*) FROM sqlite_master WHERE name='msg_fts'", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+        if c.execute_batch(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS msg_fts USING fts5(ftext, content='messages', content_rowid='rowid', tokenize='trigram');
+             CREATE TRIGGER IF NOT EXISTS msg_fts_ai AFTER INSERT ON messages BEGIN INSERT INTO msg_fts(rowid, ftext) VALUES (new.rowid, COALESCE(new.ftext,'')); END;
+             CREATE TRIGGER IF NOT EXISTS msg_fts_ad AFTER DELETE ON messages BEGIN INSERT INTO msg_fts(msg_fts, rowid, ftext) VALUES ('delete', old.rowid, COALESCE(old.ftext,'')); END;
+             CREATE TRIGGER IF NOT EXISTS msg_fts_au AFTER UPDATE OF ftext ON messages BEGIN
+               INSERT INTO msg_fts(msg_fts, rowid, ftext) VALUES ('delete', old.rowid, COALESCE(old.ftext,''));
+               INSERT INTO msg_fts(rowid, ftext) VALUES (new.rowid, COALESCE(new.ftext,'')); END;").is_ok() && !had_fts {
+            let _ = c.execute("INSERT INTO msg_fts(msg_fts) VALUES('rebuild')", []);
+        }
         // Eski sürümde push adları sohbet adı olarak kaydediliyordu; bir kez temizle.
         let done: Option<String> = c
             .query_row("SELECT value FROM settings WHERE key='names_v2'", [], |r| r.get(0))
@@ -730,6 +741,12 @@ impl Db {
         if needle.chars().count() < 2 { return vec![]; }
         let esc = needle.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
         let c = self.c();
+        if needle.chars().count() >= 3 {
+            let phrase = format!("\"{}\"", needle.replace('"', "\"\""));
+            if let Ok(mut st) = c.prepare(&format!("{SELECT_MSG} WHERE rowid IN (SELECT rowid FROM msg_fts WHERE msg_fts MATCH ?1) AND deleted=0 AND chat NOT LIKE 'status@%' ORDER BY ts DESC LIMIT ?2")) {
+                if let Ok(it) = st.query_map(params![phrase, limit], row_to_msg) { return it.flatten().collect(); }
+            }
+        }
         let mut st = match c.prepare(&format!("{SELECT_MSG} WHERE deleted=0 AND ftext LIKE ?1 ESCAPE '\\' AND chat NOT LIKE 'status@%' ORDER BY ts DESC LIMIT ?2")) {
             Ok(s) => s,
             Err(_) => return vec![],

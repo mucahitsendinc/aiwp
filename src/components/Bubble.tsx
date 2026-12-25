@@ -100,7 +100,7 @@ function Media({ m, avatarJid, avatarName }: { m: Msg; avatarJid: string; avatar
     );
   }
   const url = fileUrl(path);
-  if (m.kind === "image") return <img className="media" src={url} loading="lazy" decoding="async" onClick={() => window.dispatchEvent(new CustomEvent("viewer", { detail: { id: m.id } }))} />;
+  if (m.kind === "image") return <ThumbImg path={path} onClick={() => window.dispatchEvent(new CustomEvent("viewer", { detail: { id: m.id } }))} />;
   if (m.kind === "sticker") return <img className="sticker" src={url} draggable={false} loading="lazy" decoding="async" />;
   if (m.kind === "video") return <VideoPoster m={m} url={url} />;
   if (m.kind === "audio" || m.kind === "ptt") return <VoicePlayer src={url} id={m.id} ptt={m.kind === "ptt"} fromMe={m.from_me} avatarJid={avatarJid} avatarName={avatarName} />;
@@ -167,6 +167,18 @@ type Props = {
   m: Msg; quoteName: string; fmt: (s: string, rich?: boolean) => string; showSender: boolean; senderName: string; senderSub: string; highlight: boolean; selfJid: string; selfName: string;
   groupedWithPrev: boolean; onMenu: (m: Msg, x: number, y: number) => void; tr?: string;
 };
+
+const thumbCache = new Map<string, string>();
+function ThumbImg({ path, onClick }: { path: string; onClick: () => void }) {
+  const [src, setSrc] = useState(() => thumbCache.get(path) || "");
+  useEffect(() => {
+    if (thumbCache.has(path)) { setSrc(thumbCache.get(path)!); return; }
+    let on = true;
+    api.thumb(path).then((t) => { thumbCache.set(path, fileUrl(t)); on && setSrc(fileUrl(t)); }).catch(() => { thumbCache.set(path, fileUrl(path)); on && setSrc(fileUrl(path)); });
+    return () => { on = false; };
+  }, [path]);
+  return <img className="media" src={src || undefined} style={src ? undefined : { minWidth: 220, minHeight: 160, background: "var(--panel2)" }} loading="lazy" decoding="async" onClick={onClick} onError={(e) => { if (src !== fileUrl(path)) e.currentTarget.src = fileUrl(path); }} />;
+}
 
 export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, senderName, senderSub, highlight, selfJid, selfName, groupedWithPrev, onMenu, tr }: Props) {
   const reactions = parseReactions(m.reactions);

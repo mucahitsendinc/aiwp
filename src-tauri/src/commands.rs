@@ -685,6 +685,12 @@ pub async fn profile_pic(st: St<'_>, jid: String) -> R<String> {
             return Ok(if md.len() == 0 { String::new() } else { p.to_string_lossy().to_string() });
         }
     }
+    // WhatsApp çok hızlı arka arkaya profil sorgusunu 429 ile reddeder: aynı anda en fazla 2 sorgu, 429'da 60 sn dinlen.
+    static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    static COOL: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+    if COOL.load(std::sync::atomic::Ordering::Relaxed) > now() { return Ok(String::new()); }
+    let _permit = GATE.acquire().await.map_err(e)?;
+    if COOL.load(std::sync::atomic::Ordering::Relaxed) > now() { return Ok(String::new()); }
     let client = st.client()?;
     let j = jid.parse::<Jid>().map_err(e)?;
     if let Some(d) = p.parent() {
@@ -702,7 +708,11 @@ pub async fn profile_pic(st: St<'_>, jid: String) -> R<String> {
         .await;
     let found = match outcome {
         Ok(o) => o.into_found(),
-        Err(err) => return Err(e(err)),
+        Err(err) => {
+            let m = err.to_string();
+            if m.contains("429") || m.contains("rate-overlimit") { COOL.store(now() + 60, std::sync::atomic::Ordering::Relaxed); return Ok(String::new()); }
+            return Err(e(err));
+        }
     };
     let Some(pic) = found else {
         let _ = tokio::fs::write(&p, b"").await;
@@ -1280,6 +1290,31 @@ pub async fn set_my_picture(app: AppHandle, st: St<'_>, path: String) -> R<()> {
     let _ = app.emit("wa://picture", me);
     Ok(())
 }
+
+/// Sohbette küçük görünen resimler için önbellekli küçük önizleme üretir (orijinali çözmek yavaş ve bellek yiyor).
+#[tauri::command]
+pub async fn thumb(st: St<'_>, path: String, size: Option<u32>) -> R<String> {
+    use sha2::{Digest, Sha256};
+    let size = size.unwrap_or(480).clamp(64, 1024);
+    let src = std::path::PathBuf::from(&path);
+    let meta = std::fs::metadata(&src).map_err(|e| e.to_string())?;
+    let mt = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+    let key = hex_of(&Sha256::digest(format!("{path}|{mt}|{size}").as_bytes()));
+    let dir = st.data_dir.join("thumbs");
+    let out = dir.join(format!("{}.jpg", &key[..32]));
+    if out.exists() { return Ok(out.to_string_lossy().into_owned()); }
+    let out2 = out.clone();
+    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let img = image::open(&src).map_err(|e| e.to_string())?;
+        if img.width() <= size && img.height() <= size && meta.len() < 200_000 { return Err("küçük".into()); }
+        let th = img.thumbnail(size, size).to_rgb8();
+        th.save_with_format(&out2, image::ImageFormat::Jpeg).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())??;
+    Ok(out.to_string_lossy().into_owned())
+}
+
+fn hex_of(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
 #[derive(serde::Serialize)]
 pub struct FileStat { pub path: String, pub name: String, pub size: u64 }
