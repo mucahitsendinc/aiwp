@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./Icon";
 import { Menu } from "./ContextMenu";
 import { tx } from "../i18n";
 
-type Action = { label: string; icon: IconName; danger?: boolean; onClick: () => void };
+type Action = { label: string; icon: IconName; fill?: boolean; danger?: boolean; onClick: () => void };
 type Props = {
   chat: Chat; title: string; phone: string; group: GroupInfo | null; me: string;
   actions: Action[]; onClose: () => void; onOpenChat: (jid: string) => void; onChanged: () => void;
@@ -60,7 +60,7 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
   );
 
   return (
-    <aside className="infopanel">
+    <aside className="infopanel" role="dialog">
       <header>
         <button className="icon" onClick={onClose}><Icon name="x" size={20} /></button>
         <b>{chat.is_group ? tx("Grup bilgisi") : tx("Kişi bilgisi")}</b>
@@ -129,7 +129,7 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
               <option value="0">{tx("Hayır")}</option><option value="8">8 saat</option><option value="w">1 hafta</option><option value="a">{tx("Her zaman")}</option>
             </select>
           </div>
-          <button className="ip-row" onClick={onFavorite}><Icon name="star" size={20} /><span>{chat.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle")}</span><em>{chat.favorite ? tx("Evet") : ""}</em></button>
+          <button className="ip-row" onClick={onFavorite}><Icon name="star" size={20} fill={!!chat.favorite} style={chat.favorite ? { color: "#f5b942" } : undefined} /><span>{chat.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle")}</span><em>{chat.favorite ? tx("Evet") : ""}</em></button>
         </div>
 
         {chat.is_group && group && (
@@ -166,7 +166,7 @@ export function InfoPanel({ chat, title, phone, group, me, actions, onClose, onO
         {!chat.is_group && !chat.jid.endsWith("@newsletter") && <div className="ip-card"><PersonaBox jid={chat.jid} name={title} /></div>}
 
         <div className="ip-card ip-actions">
-          {actions.map((a) => <button key={a.label} className={"ip-act" + (a.danger ? " danger" : "")} onClick={a.onClick}><Icon name={a.icon} size={19} />{a.label}</button>)}
+          {actions.map((a) => <button key={a.label} className={"ip-act" + (a.danger ? " danger" : "")} onClick={a.onClick}><Icon name={a.icon} size={19} fill={a.fill} />{a.label}</button>)}
         </div>
       </div>
       {menu && <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[

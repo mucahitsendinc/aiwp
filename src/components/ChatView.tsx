@@ -224,7 +224,7 @@ export function ChatView(p: Props) {
       { label: tx("Yanıtla"), icon: "reply", onClick: () => setReply(m) },
     ];
     if (m.kind === "image" && m.media_path) items.push({ label: tx("Resmi kopyala"), icon: "copy", onClick: () => copyImage(fileUrl(m.media_path)).catch(() => {}) });
-    if (!m.deleted) items.push({ label: m.starred ? tx("Yıldızı kaldır") : tx("Yıldızla"), icon: "star", onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
+    if (!m.deleted) items.push({ label: m.starred ? tx("Yıldızı kaldır") : tx("Yıldızla"), icon: "star", fill: !!m.starred, onClick: () => api.starMessage(m.chat, m.id, !m.starred).then(onRefresh).catch(() => {}) });
     if (m.from_me && m.kind === "text" && !m.deleted && Date.now() / 1000 - m.ts < 15 * 60) items.push({ label: tx("Düzenle"), icon: "newchat", onClick: () => setEditMsg(m) });
     if (!m.deleted) items.push({ label: tx("Hatırlat"), icon: "clock", sub: presets().map((p) => ({ label: p.label, onClick: () => { addRemind(m.chat, m.id, m.text || "(medya)", p.at); window.dispatchEvent(new CustomEvent("toast", { detail: tx("Hatırlatma kuruldu:") + p.label })); } })) });
     if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
@@ -305,8 +305,8 @@ export function ChatView(p: Props) {
         </div>
       </div>
       {digest && !dgOpen && (
-        <button className={"dgbadge" + (digest.about_me && !digest.loading ? " me" : "")} onClick={() => setDgOpen(true)} title={tx("AI önerisini aç")}>
-          <Icon name="sparkles" size={15} />{digest.loading ? "AI inceleniyor…" : digest.err ? tx("AI özeti alınamadı") : digest.about_me ? tx("AI önerisi · seninle ilgili") : tx("AI önerisi")}
+        <button className={"dgbadge" + (digest.about_me && !digest.loading ? " me" : "") + (digest.loading ? " loading" : "")} onClick={() => setDgOpen(true)} title={tx("AI önerisini aç")}>
+          <Icon name="sparkles" size={15} /><span className="dgtxt">{digest.loading ? tx("AI inceleniyor…") : digest.err ? tx("AI özeti alınamadı") : digest.about_me ? tx("AI önerisi · seninle ilgili") : tx("AI önerisi")}</span>
         </button>
       )}
       {away && <button className="todown" title="En alta in" onClick={toBottom}><Icon name="down" size={22} />{below > 0 && <b>{below}</b>}</button>}

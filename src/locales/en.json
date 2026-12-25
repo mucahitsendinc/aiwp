@@ -410,5 +410,8 @@
  "İspanyolca": "Spanish",
  "İtalyanca": "Italian",
  "Şu mesajı Türkçeye çevir (zaten Türkçeyse İngilizceye): \"{0}\"": "Translate this message into Turkish (into English if it's already Turkish): \"{0}\"",
- "⏰ Hatırlatma:": "⏰ Reminder:"
+ "⏰ Hatırlatma:": "⏰ Reminder:",
+ "AI inceleniyor…": "AI is reviewing…",
+ "{0} kişi {1}": "{0} people {1}",
+ "Biri": "Someone"
 }

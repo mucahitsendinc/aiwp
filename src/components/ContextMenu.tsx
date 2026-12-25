@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
   | { sep: true }
-  | { label: string; icon?: IconName; onClick?: () => void; danger?: boolean; sub?: MenuItem[]; disabled?: boolean };
+  | { label: string; icon?: IconName; fill?: boolean; onClick?: () => void; danger?: boolean; sub?: MenuItem[]; disabled?: boolean };
 
 export function Menu({ x, y, items, header, onClose }: { x: number; y: number; items: MenuItem[]; header?: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function Menu({ x, y, items, header, onClose }: { x: number; y: number; i
           <div key={i}>
             <button className={"ctx-item" + (it.danger ? " danger" : "") + (open === i ? " open" : "")} disabled={it.disabled}
               onClick={() => { if (it.sub) setOpen(open === i ? -1 : i); else { onClose(); it.onClick?.(); } }}>
-              {it.icon ? <Icon name={it.icon} size={18} /> : <span className="ctx-ico" />}
+              {it.icon ? <Icon name={it.icon} size={18} fill={it.fill} /> : <span className="ctx-ico" />}
               <span>{it.label}</span>
               {it.sub && <Icon name="down" size={14} style={{ marginLeft: "auto", transform: open === i ? "rotate(180deg)" : undefined }} />}
             </button>

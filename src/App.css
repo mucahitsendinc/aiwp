@@ -507,3 +507,28 @@ mark.hl-mark { background: #ffd23f; color: #111; border-radius: 3px; padding: 0 
 html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar>header{height:56px;padding-top:8px}
 .langrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 12px;font-size:14px}
 .langrow select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+
+/* ── Responsive: bilgi paneli ── */
+@media (max-width: 1239px) {
+  .ip-backdrop { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,.45); backdrop-filter: blur(2px); animation: ipfade .18s ease; }
+  .infopanel { position: fixed; z-index: 901; top: 0; right: 0; bottom: 0; width: min(430px, 100vw); height: 100vh; box-shadow: -12px 0 40px rgba(0,0,0,.45); animation: ipslide .22s cubic-bezier(.2,.8,.2,1); border-left: 1px solid var(--line); }
+}
+@media (max-width: 760px), (max-height: 560px) {
+  /* çok küçük pencere: ortada kart gibi modal */
+  .infopanel { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); height: min(720px, calc(100vh - 20px)); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); animation: ippop .2s cubic-bezier(.2,.9,.3,1.1); }
+}
+@keyframes ipslide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ippop { from { transform: translate(-50%, -48%) scale(.96); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes ipfade { from { opacity: 0; } to { opacity: 1; } }
+/* dar pencerelerde liste biraz daralsın */
+@media (max-width: 1100px) { .app { grid-template-columns: 68px 340px 1fr; } .app.with-ai { grid-template-columns: 68px 340px 1fr 360px; } }
+
+/* AI rozeti: yalnızca ikon, üstüne gelince açılır */
+.dgbadge{left:10px;bottom:6px;padding:0;height:34px;min-width:34px;justify-content:center;gap:0;border-radius:17px;overflow:hidden;transition:padding .2s ease,gap .2s ease,transform .2s ease,box-shadow .2s ease}
+.dgbadge .dgtxt{max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .25s ease,opacity .2s ease}
+.dgbadge:hover,.dgbadge:focus-visible{padding:0 14px 0 11px;gap:7px;transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.dgbadge:hover .dgtxt,.dgbadge:focus-visible .dgtxt{max-width:260px;opacity:1}
+.dgbadge.loading svg{animation:dgspin 1.2s linear infinite}
+@keyframes dgspin{to{transform:rotate(360deg)}}
+.fstar{color:#f5b942}
+.ctx-item .fillstar{color:#f5b942}

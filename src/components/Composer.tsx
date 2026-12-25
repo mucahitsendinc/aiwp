@@ -174,6 +174,13 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const stopRec = (cancel: boolean) => { const r = recRef.current; if (!r) return; r.cancel = cancel; setRec(null); if (r.mr.state !== "inactive") r.mr.stop(); };
   useEffect(() => () => { const r = recRef.current; if (r) { r.cancel = true; if (r.mr.state !== "inactive") r.mr.stop(); } }, []);
 
+  // Yanıtla'ya (çift tık dahil) basınca hemen yazmaya devam edilebilsin.
+  useEffect(() => {
+    if (!reply) return;
+    const f = () => { window.getSelection()?.removeAllRanges(); ta.current?.focus(); };
+    f(); const t1 = window.setTimeout(f, 30), t2 = window.setTimeout(f, 150);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [reply?.id]); // eslint-disable-line
   useEffect(() => { if (edit) { setDraft(edit.text); setTimeout(() => ta.current?.focus(), 30); } }, [edit?.id]); // eslint-disable-line
   const send = async () => {
     const t = draft.trim();

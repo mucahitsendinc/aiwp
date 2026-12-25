@@ -662,12 +662,28 @@ impl Db {
         let _ = self.c().execute(sql, rusqlite::params![chat, id, bit]);
     }
 
+    /// Telefondan gelen yıldız değişikliği: mesaj henüz yoksa beklemeye alınır (geçmiş sonradan gelebilir).
+    pub fn star_sync(&self, chat: &str, id: &str, on: bool) {
+        let c = self.c();
+        let _ = c.execute("CREATE TABLE IF NOT EXISTS star_sync (chat TEXT NOT NULL, id TEXT NOT NULL, on_ INTEGER NOT NULL, PRIMARY KEY(chat,id))", []);
+        let _ = c.execute("INSERT OR REPLACE INTO star_sync(chat,id,on_) VALUES(?1,?2,?3)", rusqlite::params![chat, id, on as i64]);
+        drop(c);
+        self.apply_star_sync();
+    }
+    pub fn apply_star_sync(&self) {
+        let c = self.c();
+        if c.prepare("SELECT 1 FROM star_sync LIMIT 1").is_err() { return; }
+        let _ = c.execute("UPDATE messages SET flags = flags | 2 WHERE EXISTS (SELECT 1 FROM star_sync s WHERE s.chat=messages.chat AND s.id=messages.id AND s.on_=1)", []);
+        let _ = c.execute("UPDATE messages SET flags = flags & ~2 WHERE EXISTS (SELECT 1 FROM star_sync s WHERE s.chat=messages.chat AND s.id=messages.id AND s.on_=0)", []);
+    }
+
     pub fn edit_text(&self, chat: &str, id: &str, text: &str) {
         let _ = self.c().execute("UPDATE messages SET text=?3, ftext=?4, flags=flags|1 WHERE chat=?1 AND id=?2", rusqlite::params![chat, id, text, fold(text)]);
         let _ = self.c().execute("UPDATE chats SET last_preview=?3 WHERE jid=?1 AND last_ts=(SELECT ts FROM messages WHERE chat=?1 AND id=?2)", rusqlite::params![chat, id, text.chars().take(120).collect::<String>()]);
     }
 
     pub fn starred_messages(&self, limit: i64) -> Vec<Msg> {
+        self.apply_star_sync();
         let c = self.c();
         let sql = format!("{SELECT_MSG} WHERE flags&2<>0 AND deleted=0 ORDER BY ts DESC LIMIT ?1");
         let mut st = match c.prepare(&sql) { Ok(s) => s, Err(_) => return vec![] };

@@ -506,6 +506,11 @@ async fn run(app: AppHandle, state: Arc<AppState>) -> Result<(), Box<dyn std::er
                         state.db.upsert_chat_meta(&u.jid.to_string(), None, None, Some(u.action.pinned.unwrap_or(false)), None, None, None);
                         let _ = app.emit("wa://chats-changed", ());
                     }
+                    Event::StarUpdate(u) => {
+                        let chat = state.db.canon_chat(&u.chat_jid.to_string());
+                        state.db.star_sync(&chat, &u.message_id, u.action.starred.unwrap_or(false));
+                        let _ = app.emit("wa://message-updated", serde_json::json!({"chat": chat, "id": u.message_id}));
+                    }
                     Event::ArchiveUpdate(u) => {
                         state.db.upsert_chat_meta(&u.jid.to_string(), None, None, None, Some(u.action.archived.unwrap_or(false)), None, None);
                         let _ = app.emit("wa://chats-changed", ());

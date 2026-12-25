@@ -68,8 +68,9 @@ export default function App() {
     const rec = e.every(([, x]) => x.s === "recording");
     const verb = rec ? tx("ses kaydediyor…") : tx("yazıyor…");
     if (!jid.endsWith("@g.us")) return verb;
-    const names = e.map(([w]) => (people[w]?.name || "").split(" ")[0] || "Biri");
-    return short ? `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""} ${verb}` : `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` +${names.length - 2}` : ""} ${verb}`;
+    const names = e.map(([w]) => { const n = (people[w]?.name || "").trim().split(" ")[0]; if (n) return n; const t0 = titleOf(w); return t0 && !/^Bilinmeyen/.test(t0) ? t0 : tx("Biri"); });
+    if (short) return names.length === 1 ? `${names[0]} ${verb}` : tx("{0} kişi {1}", names.length, verb);
+    return names.length === 1 ? `${names[0]} ${verb}` : names.length === 2 ? `${names[0]}, ${names[1]} ${verb}` : tx("{0} kişi {1}", names.length, verb);
   };
   useEffect(() => { if (active) api.subscribePresence(active).catch(() => {}); }, [active]);
   useEffect(() => { if (active) setAiChatOpen(false); }, [active]);
@@ -94,6 +95,9 @@ export default function App() {
   const [info, setInfo] = useState<{ title: string; lines: [string, string][] } | null>(null);
   const [toast, setToast] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1240px)").matches);
+  useEffect(() => { const mq = window.matchMedia("(min-width: 1240px)"); const f = () => setWide(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, []);
+  useEffect(() => { if (!infoOpen || wide) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setInfoOpen(false); setInfoJid(""); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [infoOpen, wide]);
   const [groupInfo, setGroupInfo] = useState<{ jid: string; info: GroupInfo } | null>(null);
   const [picker, setPicker] = useState<{ title: string; onePerson: boolean; cb: (jid: string) => void } | null>(null);
   const activeRef = useRef(active);
@@ -518,7 +522,7 @@ export default function App() {
     if (active === c.jid) items.push({ label: tx("Sohbeti kapat"), icon: "x", onClick: () => setActive("") });
     items.push(
       c.unread > 0 ? { label: tx("Okundu olarak işaretle"), icon: "check", onClick: () => done(api.markRead(c.jid)) } : { label: tx("Okunmadı olarak işaretle"), icon: "mail", onClick: () => done(api.markUnread(c.jid)) },
-      { label: c.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle"), icon: "star", onClick: () => done(api.setFavorite(c.jid, !c.favorite)) },
+      { label: c.favorite ? tx("Favorilerden çıkar") : tx("Favorilere ekle"), icon: "star", fill: !!c.favorite, onClick: () => done(api.setFavorite(c.jid, !c.favorite)) },
       { label: c.archived ? tx("Arşivden çıkar") : tx("Arşivle"), icon: "archive", onClick: () => done(api.archive(c.jid, !c.archived)) },
       { label: c.pinned ? tx("Sabitlemeyi kaldır") : tx("Sabitle"), icon: "pin", onClick: () => done(api.pin(c.jid, !c.pinned)) },
       muted
@@ -547,7 +551,7 @@ export default function App() {
 
   return (
     <SearchCtx.Provider value={searchTerm}>
-    <div className={"app" + (infoOpen && chat && !aiChatOpen ? " with-ai" : "")}>
+    <div className={"app" + (infoOpen && chat && !aiChatOpen && wide ? " with-ai" : "")}>
       <nav className="rail" data-tauri-drag-region>
         <button className={"railbtn" + (!archivedMode && view === "chats" ? " on" : "")} title={tx("Sohbetler")} onClick={() => { setView("chats"); setArchivedMode(false); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}>
           <Icon name="chat" size={23} />{totalUnread > 0 && <b>{totalUnread > 99 ? "99+" : totalUnread}</b>}
@@ -587,6 +591,7 @@ export default function App() {
           <p className="muted">{tx("Mesajların uçtan uca şifreli; bu bilgisayarda saklanır.")}</p>
         </section>
       )}
+      {infoOpen && chat && !wide && <div className="ip-backdrop" onClick={() => { setInfoOpen(false); setInfoJid(""); }} />}
       {infoOpen && chat && (() => {
         const pc: Chat = infoJid ? (byJid.get(infoJid) || ({ jid: infoJid, name: "", is_group: false, last_ts: 0, last_preview: "", unread: 0, pinned: false, archived: false, muted_until: 0, phone: people[infoJid]?.phone || "", favorite: false, labels: "", urgency: 0, urgency_reason: "", last_from: "", last_me: false, last_status: 0 } as Chat)) : chat;
         return (
