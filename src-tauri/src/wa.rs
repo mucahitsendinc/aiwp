@@ -465,6 +465,7 @@ async fn run(app: AppHandle, state: Arc<AppState>) -> Result<(), Box<dyn std::er
                             if chat.ends_with("@g.us") {
                                 // Grupta: tüm üyeler okumadan mavi tik olmaz.
                                 let sender = user_of(&r.source.sender.to_string()).to_string();
+                                eprintln!("[receipt] grup={chat} gönderen={sender} tür={st} id={:?} offline={}", r.message_ids.iter().map(|i| i.to_string()).collect::<Vec<_>>(), r.offline);
                                 let me = [user_of(&state.me.read().unwrap()).to_string(), state.me_lid.read().unwrap().clone()];
                                 for id in &r.message_ids {
                                     let eff = state.db.group_receipt(&chat, id.as_ref(), &sender, st, r.timestamp.as_secs(), &me);
