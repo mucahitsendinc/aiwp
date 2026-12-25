@@ -7,6 +7,7 @@ import { Icon, Play, Ticks } from "./Icon";
 import { VoicePlayer } from "./VoicePlayer";
 import { LinkCard, firstUrl } from "./LinkCard";
 import { tx } from "../i18n";
+import { copyImage } from "../clip";
 
 const NAME_COLORS = ["#53bdeb", "#e5a95a", "#ff7eb6", "#a78bfa", "#6ee7b7", "#fca5a5", "#facc15", "#7dd3fc", "#f0abfc", "#86efac"];
 export const nameColor = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NAME_COLORS[h % NAME_COLORS.length]; };
@@ -183,6 +184,8 @@ function ThumbImg({ path, onClick }: { path: string; onClick: () => void }) {
 export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, senderName, senderSub, highlight, selfJid, selfName, groupedWithPrev, onMenu, tr }: Props) {
   const reactions = parseReactions(m.reactions);
   const grouped = Object.entries(reactions.reduce<Record<string, number>>((a, r) => ((a[r.emoji] = (a[r.emoji] || 0) + 1), a), {}));
+  const [copied, setCopied] = useState<"" | "t" | "i">("");
+  const flashCopied = (k: "t" | "i") => { setCopied(k); setTimeout(() => setCopied(""), 1200); };
   const tick = m.from_me ? <span className={"ticks" + (m.status >= 3 ? " read" : "")}>{m.status < 0 ? "!" : <Ticks double={m.status >= 2} read={m.status >= 3} />}</span> : null;
   const isSticker = m.kind === "sticker";
   const color = nameColor(senderName || m.sender);
@@ -225,6 +228,13 @@ export const Bubble = memo(function Bubble({ m, quoteName, fmt, showSender, send
         <div className="foot">{m.starred && <Icon name="star" size={11} fill className="fstar" />}{m.edited && <em className="fedit">{tx("düzenlendi")}</em>}<span>{fmtClock(m.ts)}</span>{tick}</div>
         {grouped.length > 0 && <div className="reacts">{grouped.map(([e, n]) => <span key={e}>{e}{n > 1 ? <i>{n}</i> : null}</span>)}</div>}
       </div>
+      {!m.deleted && (m.text || (m.kind === "image" && m.media_path)) && (
+        <div className="hact">
+          {m.kind === "image" && m.media_path && <button title={tx("Resmi kopyala")} onClick={() => { copyImage(fileUrl(m.media_path)).then(() => flashCopied("i")).catch(() => {}); }}><Icon name={copied === "i" ? "check" : "image"} size={15} /></button>}
+          {m.text && m.kind !== "poll" && <button title={m.kind === "image" ? tx("Yazıyı kopyala") : tx("Kopyala")} onClick={() => { navigator.clipboard.writeText(m.text).then(() => flashCopied("t")).catch(() => {}); }}><Icon name={copied === "t" ? "check" : "copy"} size={15} /></button>}
+          <button title={tx("Yanıtla")} onClick={() => window.dispatchEvent(new CustomEvent("reply-msg", { detail: { id: m.id } }))}><Icon name="reply" size={15} /></button>
+        </div>
+      )}
     </div>
   );
 });
