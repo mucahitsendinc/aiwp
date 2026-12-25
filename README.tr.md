@@ -65,6 +65,10 @@ Yerel veriler (mesajlar, medya, ayarlar) işletim sisteminin uygulama verisi kla
 
 Tauri 2 · Rust · [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust) · React 19 + TypeScript + Vite · SQLite.
 
+## Katkıda bulun
+
+PR, hata bildirimi, tema ve çeviri katkıları çok değerli! [CONTRIBUTING.md](CONTRIBUTING.md), [yol haritası](../../issues?q=is%3Aopen+label%3Aroadmap) ve [`good first issue`](../../labels/good%20first%20issue) ile başla. En büyük ihtiyaçlar: **arayüz çevirileri (i18n)**, **sesli/görüntülü arama**, Linux ve imzalı derlemeler. Sorular için [Tartışmalar](../../discussions).
+
 ## Lisans
 
 [MIT](LICENSE) © mucahitsendinc. Dahil edilen yazı tipleri (Pixelify Sans, Rajdhani, JetBrains Mono) SIL Open Font License altındadır.

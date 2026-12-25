@@ -65,6 +65,10 @@ Local data (messages, media, settings) lives in your OS app‑data folder under 
 
 Tauri 2 · Rust · [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust) · React 19 + TypeScript + Vite · SQLite.
 
+## Contributing
+
+PRs, bug reports, themes and translations are very welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap issues](../../issues?q=is%3Aopen+label%3Aroadmap) and [`good first issue`](../../labels/good%20first%20issue). Biggest needs: **UI translations (i18n)**, **voice/video calls**, Linux & signed builds. Questions? Use [Discussions](../../discussions).
+
 ## License
 
 [MIT](LICENSE) © mucahitsendinc. Bundled fonts (Pixelify Sans, Rajdhani, JetBrains Mono) are under the SIL Open Font License.
