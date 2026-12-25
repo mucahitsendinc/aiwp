@@ -592,3 +592,12 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 .dtp-quick{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;justify-content:flex-end;max-width:130px}.dtp-quick button{font-size:12px;padding:3px 8px;border-radius:10px;background:var(--chip);color:var(--muted)}.dtp-quick button.on,.dtp-quick button:hover{background:var(--chipOn);color:var(--chipOnText)}
 .dtp-sum{display:flex;align-items:center;gap:8px;font-size:13px;background:color-mix(in srgb,var(--accent2) 14%,transparent);border-radius:10px;padding:8px 10px;flex-wrap:wrap}.dtp-sum span{flex:1;text-transform:capitalize}.dtp-sum small{color:var(--muted)}.dtp-sum.bad{background:rgba(239,68,68,.15)}.dtp-sum svg{color:var(--accent2)}
 .call-card{cursor:grab;user-select:none;touch-action:none}.call-card:active{cursor:grabbing}
+
+/* Dosya gönderme onayı */
+.fc{width:min(460px,94vw)}.fc-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin:10px 0}
+.fc-row{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.fc-ico{width:44px;height:52px;border-radius:8px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.fc-t{flex:1;min-width:0;display:flex;flex-direction:column}.fc-t b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc-t small{color:var(--muted);font-size:12.5px}
+.fc-cap{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);outline:none}.fc-cap:focus{border-color:var(--accent2)}
+.fc-foot{display:flex;align-items:center;gap:10px;margin-top:12px}.fc-foot small{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.primary{display:inline-flex;align-items:center;gap:6px;background:var(--accent2);color:var(--onAccent)}

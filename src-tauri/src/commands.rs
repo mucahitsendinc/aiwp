@@ -1281,6 +1281,18 @@ pub async fn set_my_picture(app: AppHandle, st: St<'_>, path: String) -> R<()> {
     Ok(())
 }
 
+#[derive(serde::Serialize)]
+pub struct FileStat { pub path: String, pub name: String, pub size: u64 }
+
+#[tauri::command]
+pub fn file_stats(paths: Vec<String>) -> Vec<FileStat> {
+    paths.into_iter().map(|p| {
+        let size = std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+        let name = std::path::Path::new(&p).file_name().and_then(|n| n.to_str()).unwrap_or(&p).to_string();
+        FileStat { path: p, name, size }
+    }).collect()
+}
+
 #[tauri::command]
 pub async fn copy_file(src: String, dst: String) -> R<()> {
     tokio::fs::copy(&src, &dst).await.map(|_| ()).map_err(e)

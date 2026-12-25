@@ -1,3 +1,4 @@
+import { FileConfirm } from "./FileConfirm";
 import { DateTimePicker } from "./DateTimePicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -41,6 +42,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const [panel, setPanel] = useState<"" | "emoji" | "stickers">("");
   const [apOpen, setApOpen] = useState(false);
   const [schedOpen, setSchedOpen] = useState(false);
+  const [docs, setDocs] = useState<string[] | null>(null);
   const [customAt, setCustomAt] = useState<number | null>(null);
   const [pending, setPending] = useState<Sched[]>([]);
   useEffect(() => { const f = () => setPending(listSched(chat)); f(); window.addEventListener("sched-changed", f); return () => window.removeEventListener("sched-changed", f); }, [chat]);
@@ -218,7 +220,7 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
   const [editing, setEditing] = useState<string[] | null>(null);
   const openEditor = (paths: string[]) => {
     const media = paths.filter(isMediaPath), rest = paths.filter((p) => !isMediaPath(p));
-    if (rest.length) sendPaths(rest);
+    if (rest.length) setDocs(rest);
     if (media.length) setEditing(media);
   };
   useEffect(() => {
@@ -379,6 +381,12 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
           </div>
         </div>
       )}
+      {docs && <FileConfirm paths={docs} chatName={personaName} onClose={() => setDocs(null)} onSend={async (list, caption) => {
+        setDocs(null);
+        let first = true;
+        for (const f of list) { try { await api.sendFile(chat, f, { caption: first && caption ? caption : undefined, quoteId: first ? reply?.id : undefined }); } catch (e) { fail(e); } first = false; }
+        onCancelReply(); onSent();
+      }} />}
       {editing && <MediaEditor files={editing} chat={chat} onClose={() => setEditing(null)} onSend={async (items) => {
         setEditing(null);
         let first = true;
