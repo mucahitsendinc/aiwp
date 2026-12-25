@@ -546,5 +546,13 @@
  "30 gün": "30 days",
  "Bu filtrelerle sonuç yok": "No results with these filters",
  "Uygulama arka plandayken masaüstü bildirimi göster": "Show desktop notifications while the app is in the background",
- "Bildirimde mesaj metnini göster": "Show message text in notifications"
+ "Bildirimde mesaj metnini göster": "Show message text in notifications",
+ "AI öneri üretemedi": "AI could not suggest replies",
+ "AI cevap önerileri hazırlanıyor…": "Preparing AI reply suggestions…",
+ "Cevap öner (3 taslak)": "Suggest replies (3 drafts)",
+ "Bu mesajı zamanlamamı onaylıyor musun?": "Do you approve scheduling this message?",
+ "Zamanlandı": "Scheduled",
+ "☀️ Günlük özet": "☀️ Daily summary",
+ "AI ile incele": "Analyze with AI",
+ "Bu resmi incele ve ne olduğunu anlat.": "Look at this image and describe what it is."
 }

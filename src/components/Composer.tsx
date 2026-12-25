@@ -64,6 +64,22 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
     } catch (e) { fail("AI: " + e); }
     setAiw("");
   };
+  // AI cevap önerileri: sohbetin son mesajlarına bakıp 3 farklı taslak sunar (hiçbiri kendiliğinden gönderilmez)
+  const [sugg3, setSugg3] = useState<string[] | "busy" | null>(null);
+  useEffect(() => { setSugg3(null); }, [chat]);
+  const suggestReplies = async () => {
+    setAiw(""); setSugg3("busy");
+    try {
+      const msgs = await api.messages(chat, undefined, 25);
+      if (!msgs.length) { setSugg3(null); return; }
+      const persona = await api.personaGet(chat).catch(() => "");
+      const tr = msgs.slice(-25).filter((m) => !m.deleted).map((m) => `${m.from_me ? "Ben" : "Karşı taraf"}: ${m.text || ({ image: "[fotoğraf]", video: "[video]", ptt: "[sesli mesaj]", audio: "[ses]", document: "[belge]", sticker: "[çıkartma]" } as Record<string, string>)[m.kind] || ""}`).join("\n");
+      const r = await runAi([{ role: "user", content: `Sohbet:\n${tr}\n\nBen olarak bir sonraki mesajım için 3 farklı cevap öner: (1) çok kısa, (2) kibar ve orta uzunlukta, (3) ayrıntılı. Karar/söz/onay verme gerektiyorsa bunu açıkça ben seçeyim diye nötr tut. Yalnızca JSON dizisi ver: ["...","...","..."]` }], { system: `Sen kullanıcının yerine WhatsApp cevap taslağı yazan bir asistansın. Kullanıcının diliyle ve doğal üslubuyla yaz; bilgi uydurma. ${persona ? "Kullanıcının bu kişi hakkındaki notu: " + persona : ""}` });
+      const m = r.match(/\[[\s\S]*\]/); const arr = m ? (JSON.parse(m[0]) as unknown[]).map((x) => String(x).trim()).filter(Boolean).slice(0, 3) : [];
+      setSugg3(arr.length ? arr : null);
+      if (!arr.length) fail(tx("AI öneri üretemedi"));
+    } catch (e) { setSugg3(null); fail("AI: " + e); }
+  };
   const [stTab, setStTab] = useState<"fav" | "recent">("fav");
   const [stickers, setStickers] = useState<string[]>([]);
   const [err, setErr] = useState("");
@@ -356,8 +372,17 @@ export function Composer({ chat, reply, replyName, personaName, onCancelReply, o
           <button onClick={() => onAp({ on: false })}>Durdur</button>
         </div>
       )}
+      {sugg3 && (
+        <div className="aisugg">
+          {sugg3 === "busy" ? <span className="muted"><Icon name="sparkles" size={14} /> {tx("AI cevap önerileri hazırlanıyor…")}</span> : <>
+            {sugg3.map((s, i) => <button key={i} title={s} onClick={() => { setDraft(s); setSugg3(null); ta.current?.focus(); }}>{s}</button>)}
+            <button className="x" title={tx("Kapat")} onClick={() => setSugg3(null)}><Icon name="x" size={14} /></button>
+          </>}
+        </div>
+      )}
       {aiw === "menu" && (
         <div className="popover aiwpop">
+          <button onClick={suggestReplies}><Icon name="sparkles" size={15} /> {tx("Cevap öner (3 taslak)")}</button>
           {[[tx("Yazımı düzelt"), tx("yazım ve noktalama hatalarını düzelt, üslubu koru")], ["Daha kibar", tx("daha kibar ve nazik bir üslupla")], [tx("Daha kısa"), tx("anlamı koruyarak daha kısa ve net")], ["Daha resmî", tx("resmî ve profesyonel bir üslupla")], ["Daha samimi", tx("samimi, sıcak ve günlük konuşma diliyle")], [tx("İngilizceye çevir"), tx("İngilizceye çevir")], [tx("Türkçeye çevir"), tx("Türkçeye çevir")]].map(([l, h]) => <button key={l} onClick={() => { setAiw(""); rewrite(h); }}>{l}</button>)}
         </div>
       )}

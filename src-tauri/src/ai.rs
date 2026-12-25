@@ -39,6 +39,19 @@ pub struct AiConfig {
 pub struct ChatMsg {
     pub role: String,
     pub content: String,
+    /// Eklenen resim dosyaları (yerel yollar); görüntü destekleyen sağlayıcılara gönderilir.
+    #[serde(default)]
+    pub images: Vec<String>,
+}
+
+/// Resmi en uzun kenarı 1568 px olacak şekilde küçültüp JPEG base64 yapar.
+fn image_b64(path: &str) -> Option<String> {
+    use base64::Engine;
+    let img = image::open(path).ok()?;
+    let img = if img.width().max(img.height()) > 1568 { img.thumbnail(1568, 1568) } else { img };
+    let mut buf = std::io::Cursor::new(Vec::new());
+    img.to_rgb8().write_to(&mut buf, image::ImageFormat::Jpeg).ok()?;
+    Some(base64::engine::general_purpose::STANDARD.encode(buf.into_inner()))
 }
 
 /// Çalışan isteklerin iptali için.
@@ -124,7 +137,15 @@ async fn run_openai(app: &AppHandle, req: &str, p: &Provider, system: &str, msgs
         m.push(serde_json::json!({"role":"system","content":system}));
     }
     for x in msgs {
-        m.push(serde_json::json!({"role":x.role,"content":x.content}));
+        if x.images.is_empty() {
+            m.push(serde_json::json!({"role":x.role,"content":x.content}));
+        } else {
+            let mut parts = vec![serde_json::json!({"type":"text","text":x.content})];
+            for im in &x.images {
+                if let Some(b) = image_b64(im) { parts.push(serde_json::json!({"type":"image_url","image_url":{"url":format!("data:image/jpeg;base64,{b}")}})); }
+            }
+            m.push(serde_json::json!({"role":x.role,"content":parts}));
+        }
     }
     let mut rb = http()
         .post(format!("{base}/chat/completions"))
@@ -155,7 +176,12 @@ async fn run_openai(app: &AppHandle, req: &str, p: &Provider, system: &str, msgs
 
 async fn run_anthropic(app: &AppHandle, req: &str, p: &Provider, system: &str, msgs: &[ChatMsg]) -> Result<String, String> {
     let base = if p.base_url.is_empty() { "https://api.anthropic.com" } else { p.base_url.trim_end_matches('/') };
-    let m: Vec<_> = msgs.iter().map(|x| serde_json::json!({"role":x.role,"content":x.content})).collect();
+    let m: Vec<_> = msgs.iter().map(|x| {
+        if x.images.is_empty() { return serde_json::json!({"role":x.role,"content":x.content}); }
+        let mut parts: Vec<serde_json::Value> = x.images.iter().filter_map(|im| image_b64(im)).map(|b| serde_json::json!({"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":b}})).collect();
+        parts.push(serde_json::json!({"type":"text","text":x.content}));
+        serde_json::json!({"role":x.role,"content":parts})
+    }).collect();
     let resp = http()
         .post(format!("{base}/v1/messages"))
         .header("x-api-key", &p.api_key)
@@ -193,7 +219,12 @@ async fn run_cli(app: &AppHandle, req: &str, p: &Provider, system: &str, msgs: &
         prompt.push_str("\n\n");
     }
     for x in msgs {
-        prompt.push_str(&format!("[{}]\n{}\n\n", x.role, x.content));
+        prompt.push_str(&format!("[{}]\n{}\n", x.role, x.content));
+        if !x.images.is_empty() {
+            prompt.push_str("Ekli resim dosyaları (dosya okuma aracınla aç ve incele):\n");
+            for im in &x.images { prompt.push_str(&format!("- {im}\n")); }
+        }
+        prompt.push('\n');
     }
     // macOS'ta GUI uygulamalarının PATH'i dardır; yaygın dizinleri ekle.
     let path = format!(

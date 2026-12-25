@@ -285,6 +285,7 @@ export function ChatView(p: Props) {
     if (!m.deleted && !m.from_me) items.push({ label: tx("Yapılacaklara ekle"), icon: "checklist", onClick: () => { const ok = addTodo({ chat: m.chat, msgId: m.id, text: (m.text || tx("Mesaja bak")).slice(0, 200), from: m.sender_name || "" }); window.dispatchEvent(new CustomEvent("toast", { detail: ok ? tx("Yapılacaklara eklendi") : tx("Zaten ekli") })); } });
     if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
     if (m.kind === "sticker" && m.media_path) items.push({ label: tx("Favorilere ekle"), icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çıkartma favorilere eklendi") }))).catch(() => {}) });
+    if (m.kind === "image" && m.media_path) items.push({ label: tx("AI ile incele"), icon: "sparkles", onClick: () => window.dispatchEvent(new CustomEvent("ai-image", { detail: { path: m.media_path, text: m.text } })) });
     if (!m.deleted) items.push({ label: tx("Seç"), icon: "check", onClick: () => setSel(new Set([m.id])) });
     if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward([m]) });
     if (m.text) {

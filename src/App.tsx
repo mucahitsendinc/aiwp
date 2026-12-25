@@ -50,7 +50,7 @@ export default function App() {
   const [messages, setMessages] = useState<{ chat: string; list: Msg[] }>({ chat: "", list: [] });
   const [limit, setLimit] = useState(PAGE);
   const [me, setMe] = useState("");
-  const [aiChat, setAiChat] = useState<{ n: number; text: string } | null>(null);
+  const [aiChat, setAiChat] = useState<{ n: number; text: string; images?: string[] } | null>(null);
   const [aiChatOpen, setAiChatOpen] = useState(false);
   // chat -> { kişi: durum } ; 7 sn içinde yenilenmezse silinir
   const [typing, setTyping] = useState<Record<string, Record<string, { s: string; t: number }>>>({});
@@ -530,6 +530,10 @@ export default function App() {
     if (!q[action]) return;
     setAiChatOpen(true); setAiChat({ n: Date.now(), text: q[action] });
   };
+  useEffect(() => {
+    const h = (e: Event) => { const d = (e as CustomEvent).detail as { path: string; text: string }; setAiChatOpen(true); setView("chats"); setAiChat({ n: Date.now(), text: tx("Bu resmi incele ve ne olduğunu anlat.") + (d.text ? "\nResmin altındaki yazı: " + d.text : ""), images: [d.path] }); };
+    window.addEventListener("ai-image", h); return () => window.removeEventListener("ai-image", h);
+  }, []);
   const done = (p: Promise<unknown>) => p.then(refreshChats).catch((e) => flash(String(e)));
 
   const openChatMenu = (c: Chat, x: number, y: number) => setChatMenu({ c, x, y });

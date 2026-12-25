@@ -38,7 +38,7 @@ export type Provider = {
   base_url: string; api_key: string; model: string; command: string;
 };
 export type AiConfig = { providers: Provider[]; active: string };
-export type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
+export type ChatMsg = { role: "user" | "assistant" | "system"; content: string; images?: string[] };
 
 export const api = {
   status: () => invoke<Status>("get_status"),
