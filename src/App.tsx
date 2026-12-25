@@ -1,3 +1,5 @@
+import { openCount } from "./todos";
+import { TodoPane } from "./components/TodoPane";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api, chatTitle, fmtClock, formatPhone, on, phoneOf, type AiConfig, type Chat, type GroupInfo, type Label, type Msg, type Person, type Status, type StatusGroup } from "./api";
@@ -109,7 +111,7 @@ export default function App() {
   const [viewerId, setViewerId] = useState("");
   const peopleRef = useRef<Record<string, Person>>({});
   const flashRef = useRef<(t: string) => void>(() => {});
-  const [view, setView] = useState<"chats" | "updates">("chats");
+  const [view, setView] = useState<"chats" | "updates" | "todo">("chats");
   const [channelNames, setChannelNames] = useState<Record<string, string>>({});
   const [openUnread, setOpenUnread] = useState<{ chat: string; n: number }>({ chat: "", n: 0 });
   const [statusOpen, setStatusOpen] = useState<StatusGroup | null>(null);
@@ -132,7 +134,9 @@ export default function App() {
   const runRef = useRef(run); runRef.current = run;
   const evalTimers = useRef(new Map<string, number>());
   const evalChain = useRef<Promise<unknown>>(Promise.resolve());
-  type Digest = { chat: string; loading: boolean; summary: string; about_me: boolean; replies: string[]; err?: string };
+  type Digest = { chat: string; loading: boolean; summary: string; about_me: boolean; replies: string[]; tasks?: { text: string; from: string; msg: string }[]; err?: string };
+  const [todoN, setTodoN] = useState(openCount());
+  useEffect(() => { const f = () => setTodoN(openCount()); window.addEventListener("todos-changed", f); return () => window.removeEventListener("todos-changed", f); }, []);
   const [digest, setDigest] = useState<Digest | null>(null);
   const digestRun = useRef(0);
   const digestTimer = useRef(0);
@@ -149,16 +153,16 @@ export default function App() {
     const fresh = incoming.slice(-Math.min(n, 30));
     if (!fresh.length) return null;
     const first = fresh[0];
-    const line = (m: Msg) => `[${fmtClock(m.ts)}] ${m.from_me ? "Ben" : who(m).name}${m.mentions_me ? tx("(beni etiketledi/bana yanıt verdi)") : ""}: ${m.text || ({ image: "[fotoğraf]", video: "[video]", audio: "[ses]", ptt: "[sesli mesaj]", document: "[belge]", sticker: "[çıkartma]", poll: "[anket]" } as Record<string, string>)[m.kind] || ""}`;
+    const line = (m: Msg) => `[${fmtClock(m.ts)}] ${m.from_me ? "Ben" : who(m).name}${m.mentions_me ? tx("(beni etiketledi/bana yanıt verdi)") : ""} {#${m.id}}: ${m.text || ({ image: "[fotoğraf]", video: "[video]", audio: "[ses]", ptt: "[sesli mesaj]", document: "[belge]", sticker: "[çıkartma]", poll: "[anket]" } as Record<string, string>)[m.kind] || ""}`;
     const old = list.filter((m) => m.ts < first.ts).slice(-15);
     const group = jid.endsWith("@g.us");
-    const prompt = `Sohbet türü: ${group ? tx("grup") : tx("özel mesaj")} (${titleOf(jid)})\n\n[ESKİ MESAJLAR — bağlam]\n${old.map(line).join("\n") || tx("(yok)")}\n\n[OKUNMAMIŞ YENİ MESAJLAR]\n${list.filter((m) => m.ts >= first.ts).map(line).join("\n")}\n\n---\nSen kullanıcının ("Ben") asistanısın. Yalnızca okunmamış yeni mesajlar için JSON döndür:\n{"summary":"1-2 cümlelik Türkçe özet: ne konuşuluyor, kimler ne diyor; konu kullanıcıyla ilgili değilse bunu açıkça belirt (örn. 'Bir hata üzerine konuşuyorlar, seninle ilgili değil')","about_me":true|false (kullanıcıya soru/istek/etiket/görev var mı),"replies":["...","...","..."]}\nreplies: kullanıcının gönderebileceği 3 farklı, kısa, doğal, kullanıcının dilinde ve sohbetin tonunda yanıt önerisi (biri kısa onay/kabul, biri soru/açıklama isteyen, biri ayrıntılı). Konu kullanıcıyla ilgili değilse yine de katılmak isterse kullanabileceği 3 kısa mesaj öner. Sadece JSON.`;
+    const prompt = `Sohbet türü: ${group ? tx("grup") : tx("özel mesaj")} (${titleOf(jid)})\n\n[ESKİ MESAJLAR — bağlam]\n${old.map(line).join("\n") || tx("(yok)")}\n\n[OKUNMAMIŞ YENİ MESAJLAR]\n${list.filter((m) => m.ts >= first.ts).map(line).join("\n")}\n\n---\nSen kullanıcının ("Ben") asistanısın. Yalnızca okunmamış yeni mesajlar için JSON döndür:\n{"summary":"1-2 cümlelik Türkçe özet: ne konuşuluyor, kimler ne diyor; konu kullanıcıyla ilgili değilse bunu açıkça belirt (örn. 'Bir hata üzerine konuşuyorlar, seninle ilgili değil')","about_me":true|false (kullanıcıya soru/istek/etiket/görev var mı),"replies":["...","...","..."],"tasks":[{"text":"kullanıcının yapması gereken iş, kısa ve eylem odaklı (örn. 'Müşteri X'i ara')","from":"isteyen kişinin adı","msg":"ilgili mesajın {#...} içindeki kimliği"}]}\ntasks: yalnızca KULLANICIYA (Ben) yöneltilmiş net iş/istek/görev/söz varsa ('Mücahit şunu yap', 'şu müşteriyi ara', etiketli talep); yoksa boş dizi []. Başkalarının işlerini ekleme.\nreplies: kullanıcının gönderebileceği 3 farklı, kısa, doğal, kullanıcının dilinde ve sohbetin tonunda yanıt önerisi (biri kısa onay/kabul, biri soru/açıklama isteyen, biri ayrıntılı). Konu kullanıcıyla ilgili değilse yine de katılmak isterse kullanabileceği 3 kısa mesaj öner. Sadece JSON.`;
     const persona = group ? "" : await api.personaGet(jid).catch(() => "");
     const out = await runRef.current([{ role: "user", content: prompt }], { system: "Sadece geçerli JSON döndür, başka metin yazma." + (persona.trim() ? `\n\nBU KİŞİ HAKKINDA KULLANICININ NOTU (yanıt önerilerini bu nota ve Ben'in üslubuna göre yaz, nottaki kurallara uy):\n${persona.trim()}` : "") });
     const mm = out.match(/\{[\s\S]*\}/);
     if (!mm) throw new Error(tx("AI geçersiz yanıt verdi"));
-    const j = JSON.parse(mm[0]) as { summary?: string; about_me?: boolean; replies?: string[] };
-    return { chat: jid, loading: false, summary: String(j.summary || ""), about_me: !!j.about_me, replies: (j.replies || []).map(String).filter(Boolean).slice(0, 3) };
+    const j = JSON.parse(mm[0]) as { summary?: string; about_me?: boolean; replies?: string[]; tasks?: { text?: string; from?: string; msg?: string }[] };
+    return { chat: jid, loading: false, summary: String(j.summary || ""), about_me: !!j.about_me, replies: (j.replies || []).map(String).filter(Boolean).slice(0, 3), tasks: (j.tasks || []).filter((t) => t && t.text).map((t) => ({ text: String(t.text), from: String(t.from || ""), msg: String(t.msg || "").replace(/[{}#]/g, "") })).slice(0, 5) };
   }
 
   /** Sohbete girince/yeni mesaj gelince: okunmamışların özeti, seninle ilgisi ve 3 yanıt önerisi. */
@@ -557,6 +561,7 @@ export default function App() {
           <Icon name="chat" size={23} />{totalUnread > 0 && <b>{totalUnread > 99 ? "99+" : totalUnread}</b>}
         </button>
         <button className={"railbtn" + (view === "updates" ? " on" : "")} title={tx("Güncellemeler")} onClick={() => { setView("updates"); setUpdKey((k) => k + 1); }}><Icon name="updates" size={23} /></button>
+        <button className={"railbtn" + (view === "todo" ? " on" : "")} title={tx("Yapılacaklar")} onClick={() => setView("todo")}><Icon name="checklist" size={23} />{todoN > 0 && <b className="todob">{todoN > 99 ? "99+" : todoN}</b>}</button>
         <button className={"railbtn" + (archivedMode && view === "chats" ? " on" : "")} title={tx("Arşivlenmiş")} onClick={() => { setView("chats"); setArchivedMode(true); if (activeRef.current.endsWith("@newsletter")) setActive(""); }}><Icon name="archive" size={23} /></button>
         <div className="grow" data-tauri-drag-region />
         <button className={"railbtn watch" + (watch ? " live" : "")} title={watch ? tx("Mesaj izleme açık (kapatmak için tıkla)") : tx("Gelen mesajları AI ile izle")} onClick={toggleWatch}><WatchIcon on={watch} /></button>
@@ -566,7 +571,9 @@ export default function App() {
         <button className="railbtn" title={tx("Ayarlar")} onClick={() => setSettings(true)}><Icon name="sliders" size={23} /></button>
         <button className="me" title="Profil" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setProfileMenu({ x: r.right + 8, y: r.top - 100 }); }}><Avatar name="Ben" id={me ? phoneOf(me) + "@s.whatsapp.net" : "me"} size={38} /></button>
       </nav>
-      {view === "updates" ? (
+      {view === "todo" ? (
+        <TodoPane titleOf={titleOf} onOpen={(c, id) => { setActive(c); setFocusId(id); setView("todo"); }} />
+      ) : view === "updates" ? (
         <UpdatesPane active={active} connected={status.state === "connected"} refreshKey={updKey}
           onChannel={(c) => { setChannelNames((n) => ({ ...n, [c.jid]: c.name })); setActive(c.jid); setFocusId(""); api.loadChannel(c.jid).then(refreshMessages).catch(() => {}); }}
           onStatus={setStatusOpen} />

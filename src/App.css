@@ -532,3 +532,23 @@ html[data-os="windows"] .rail{padding-top:14px} html[data-os="windows"] .sidebar
 @keyframes dgspin{to{transform:rotate(360deg)}}
 .fstar{color:#f5b942}
 .ctx-item .fillstar{color:#f5b942}
+
+/* Yapılacaklar */
+.todo-add{display:flex;gap:6px;padding:0 14px 8px}.todo-add input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);outline:none}.todo-add input:focus{border-color:var(--accent2)}
+.todo-tabs{display:flex;gap:6px;padding:0 14px 8px}.todo-tabs button{padding:5px 12px;border-radius:14px;background:var(--chip);color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}.todo-tabs button.on{background:var(--chipOn);color:var(--chipOnText)}.todo-tabs i{font-style:normal;font-size:11px;background:var(--accent2);color:var(--onAccent);border-radius:9px;padding:0 6px;min-width:16px;text-align:center}
+.todo{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.todo:hover{background:var(--hover)}
+.todo-chk{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:none;margin-top:1px;display:grid;place-items:center;color:var(--onAccent)}.todo.done .todo-chk{background:var(--accent2);border-color:var(--accent2)}
+.todo-body{flex:1;min-width:0}.todo-text{font-size:14.5px;line-height:1.35;word-break:break-word}.todo.done .todo-text{text-decoration:line-through;color:var(--muted)}
+.todo-body small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;margin-top:3px;flex-wrap:wrap}
+.todo-del{opacity:0}.todo:hover .todo-del{opacity:.8}
+.dg-tasks{display:flex;flex-direction:column;gap:5px;margin-top:8px}.dg-task{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border-radius:10px;padding:6px 8px 6px 10px;font-size:13px}.dg-task span{flex:1}.dg-task button{font-size:12px;padding:3px 9px;border-radius:9px;background:var(--accent2);color:var(--onAccent);white-space:nowrap}.dg-task button:disabled{opacity:.55}
+.railbtn svg + b.todob{background:#f5b942;color:#222}
+
+/* Alt menüler: üstüne gelince sağda açılır */
+.ctx-wrap{position:relative}
+.ctx-fly{position:absolute;left:calc(100% + 4px);top:-6px;min-width:190px;background:var(--menu);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:5;animation:flyin .14s ease-out}
+.ctx-fly.flip{left:auto;right:calc(100% + 4px)}
+.ctx-fly::before{content:"";position:absolute;top:0;bottom:0;left:-8px;width:8px}
+.ctx-fly.flip::before{left:auto;right:-8px}
+@keyframes flyin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.ctx-fly.flip{animation-name:flyinl}@keyframes flyinl{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}

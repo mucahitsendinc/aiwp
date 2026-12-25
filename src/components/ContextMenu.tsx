@@ -10,6 +10,15 @@ export function Menu({ x, y, items, header, onClose }: { x: number; y: number; i
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y, ready: false });
   const [open, setOpen] = useState(-1);
+  const [flip, setFlip] = useState(false);
+  const [vShift, setVShift] = useState(0);
+  const closeT = useRef<number>(0);
+  const openSub = (i: number, el: HTMLElement | null) => {
+    clearTimeout(closeT.current);
+    if (el) { const r = el.getBoundingClientRect(); setFlip(r.right + 230 > window.innerWidth); }
+    setVShift(0); setOpen(i);
+  };
+  const holdClose = () => { clearTimeout(closeT.current); closeT.current = window.setTimeout(() => setOpen(-1), 220); };
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -42,17 +51,17 @@ export function Menu({ x, y, items, header, onClose }: { x: number; y: number; i
       {header}
       {items.map((it, i) =>
         "sep" in it ? <div key={i} className="ctx-sep" /> : (
-          <div key={i}>
+          <div key={i} className="ctx-wrap" onMouseEnter={(e) => { if (it.sub) openSub(i, e.currentTarget); else holdClose(); }} onMouseLeave={() => it.sub && holdClose()}>
             <button className={"ctx-item" + (it.danger ? " danger" : "") + (open === i ? " open" : "")} disabled={it.disabled}
-              onClick={() => { if (it.sub) setOpen(open === i ? -1 : i); else { onClose(); it.onClick?.(); } }}>
+              onClick={(e) => { if (it.sub) openSub(i, e.currentTarget.parentElement); else { onClose(); it.onClick?.(); } }}>
               {it.icon ? <Icon name={it.icon} size={18} fill={it.fill} /> : <span className="ctx-ico" />}
               <span>{it.label}</span>
-              {it.sub && <Icon name="down" size={14} style={{ marginLeft: "auto", transform: open === i ? "rotate(180deg)" : undefined }} />}
+              {it.sub && <Icon name="down" size={14} style={{ marginLeft: "auto", transform: "rotate(-90deg)" }} />}
             </button>
             {it.sub && open === i && (
-              <div className="ctx-sub">
+              <div className={"ctx-fly" + (flip ? " flip" : "")} ref={(el) => { if (el && vShift === 0) { const r = el.getBoundingClientRect(); const over = r.bottom + 8 - window.innerHeight; if (over > 0) setVShift(-over); } }} style={{ marginTop: vShift }} onMouseEnter={() => clearTimeout(closeT.current)} onMouseLeave={holdClose}>
                 {it.sub.map((s, j) => "sep" in s ? <div key={j} className="ctx-sep" /> : (
-                  <button key={j} className="ctx-item" onClick={() => { onClose(); s.onClick?.(); }}><span className="ctx-ico" /><span>{s.label}</span></button>
+                  <button key={j} className="ctx-item" onClick={() => { onClose(); s.onClick?.(); }}>{s.icon ? <Icon name={s.icon} size={18} fill={s.fill} /> : <span className="ctx-ico" />}<span>{s.label}</span></button>
                 ))}
               </div>
             )}

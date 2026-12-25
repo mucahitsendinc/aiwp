@@ -1,3 +1,4 @@
+import { addTodo } from "../todos";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addRemind, presets } from "../scheduler";
@@ -23,7 +24,7 @@ type Props = {
   onAiAction: (action: string, m?: Msg) => void; ap: Ap; onAp: (p: Partial<Ap>) => void;
   draft: string; setDraft: (s: string) => void;
   urgency: number; urgencyReason: string; onClearUrgency: () => void;
-  digest: { loading: boolean; summary: string; about_me: boolean; replies: string[]; err?: string } | null; onDigestClose: () => void;
+  digest: { loading: boolean; summary: string; about_me: boolean; replies: string[]; tasks?: { text: string; from: string; msg: string }[]; err?: string } | null; onDigestClose: () => void;
   unreadAtOpen: number; members: string[]; groupMembers?: Member[]; onOpenInfo: () => void; quoteName: (m: Msg) => string; fmt: (s: string, rich?: boolean) => string;
   onChatMenu: (c: Chat, x: number, y: number) => void; onForward: (m: Msg) => void; onInfo: (m: Msg) => void;
 };
@@ -51,6 +52,7 @@ export function ChatView(p: Props) {
   }, []);
   const [drag, setDrag] = useState(false);
   const [editMsg, setEditMsg] = useState<Msg | null>(null);
+  const [addedTasks, setAddedTasks] = useState<Set<string>>(new Set());
   const [dgOpen, setDgOpen] = useState(false);
   const runAi = useAiRunner();
   const [xl, setXlState] = useState<Xl>(() => getXl(chat.jid));
@@ -253,6 +255,7 @@ export function ChatView(p: Props) {
         { label: tx("Farklı kaydet…"), icon: "download", onClick: saveAs },
       ] });
     }
+    if (!m.deleted && !m.from_me) items.push({ label: tx("Yapılacaklara ekle"), icon: "checklist", onClick: () => { const ok = addTodo({ chat: m.chat, msgId: m.id, text: (m.text || tx("Mesaja bak")).slice(0, 200), from: m.sender_name || "" }); window.dispatchEvent(new CustomEvent("toast", { detail: ok ? tx("Yapılacaklara eklendi") : tx("Zaten ekli") })); } });
     if (m.text) items.push({ label: tx("Kopyala"), icon: "copy", onClick: () => navigator.clipboard.writeText(m.text) });
     if (m.kind === "sticker" && m.media_path) items.push({ label: tx("Favorilere ekle"), icon: "star", onClick: () => api.favoriteSticker(m.media_path).then(() => window.dispatchEvent(new CustomEvent("toast", { detail: tx("Çıkartma favorilere eklendi") }))).catch(() => {}) });
     if (!m.deleted) items.push({ label: tx("İlet"), icon: "forward", onClick: () => onForward(m) });
@@ -345,6 +348,14 @@ export function ChatView(p: Props) {
               <>
                 <div className="dg-top"><b>{tx("Okunmamışlar")}</b><span className={"dg-tag " + (digest.about_me ? "me" : "no")}>{digest.about_me ? "Seninle ilgili" : tx("Seninle ilgili değil")}</span></div>
                 <p>{digest.summary}</p>
+                {(digest.tasks || []).length > 0 && (
+                  <div className="dg-tasks">
+                    {(digest.tasks || []).map((t, i) => (
+                      <div key={i} className="dg-task"><Icon name="checklist" size={15} /><span>{t.text}{t.from ? ` · ${t.from}` : ""}</span>
+                        <button disabled={addedTasks.has(t.text)} onClick={() => { addTodo({ chat: chat.jid, msgId: t.msg, text: t.text, from: t.from }); setAddedTasks((s) => new Set(s).add(t.text)); }}>{addedTasks.has(t.text) ? tx("Eklendi ✓") : tx("Yapılacaklara ekle")}</button></div>
+                    ))}
+                  </div>
+                )}
                 {digest.replies.length > 0 && (
                   <div className="dg-replies">
                     {digest.replies.map((r, i) => (
