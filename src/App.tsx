@@ -512,6 +512,10 @@ export default function App() {
     return [...names, "Sen"];
   }, [groupInfo, active, me]);
 
+  useEffect(() => {
+    const h = (e: Event) => { const d = (e as CustomEvent).detail as { path: string; text: string }; setAiChatOpen(true); setView("chats"); setAiChat({ n: Date.now(), text: tx("Bu resmi incele ve ne olduğunu anlat.") + (d.text ? "\nResmin altındaki yazı: " + d.text : ""), images: [d.path] }); };
+    window.addEventListener("ai-image", h); return () => window.removeEventListener("ai-image", h);
+  }, []);
   if (status.state !== "connected" && chats.length === 0) return <Login status={status} />;
 
   const totalUnread = chats.reduce((a, c) => a + (c.muted_until ? 0 : c.unread), 0);
@@ -530,10 +534,6 @@ export default function App() {
     if (!q[action]) return;
     setAiChatOpen(true); setAiChat({ n: Date.now(), text: q[action] });
   };
-  useEffect(() => {
-    const h = (e: Event) => { const d = (e as CustomEvent).detail as { path: string; text: string }; setAiChatOpen(true); setView("chats"); setAiChat({ n: Date.now(), text: tx("Bu resmi incele ve ne olduğunu anlat.") + (d.text ? "\nResmin altındaki yazı: " + d.text : ""), images: [d.path] }); };
-    window.addEventListener("ai-image", h); return () => window.removeEventListener("ai-image", h);
-  }, []);
   const done = (p: Promise<unknown>) => p.then(refreshChats).catch((e) => flash(String(e)));
 
   const openChatMenu = (c: Chat, x: number, y: number) => setChatMenu({ c, x, y });
