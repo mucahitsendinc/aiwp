@@ -216,7 +216,6 @@
  "Sohbetler": "Chats",
  "Sohbetlerde gördüğün ve gönderdiğin çıkartmalar burada listelenir.": "Stickers you see and send in chats are listed here.",
  "Sohbetlere dön": "Back to chats",
- "Sohbetlerini okuyup arayabilir, \"X en son ne yazdı\", \"kim ne zaman şunu dedi\" gibi soruları cevaplayabilirim. Mesaj göndermem, yalnızca okurum.": "I can read and search your chats and answer questions like \"what did X write last\" or \"who said this and when\". I never send messages, I only read.",
  "Son kullanılanlar": "Recent",
  "Sonuç bulunamadı": "No results found",
  "Sonuç yok": "No results",
@@ -524,5 +523,10 @@
  "Bitir ve yazıya çevir": "Finish and transcribe",
  "Sesli mesaj": "Voice message",
  "Kayıt": "Recording",
- "Ekli dosyaları incele ve özetle.": "Review and summarize the attached files."
+ "Ekli dosyaları incele ve özetle.": "Review and summarize the attached files.",
+ "Bu mesajı göndermemi onaylıyor musun?": "Do you approve sending this message?",
+ "Vazgeçildi, mesaj gönderilmedi.": "Cancelled, message not sent.",
+ "Yazıya çevriliyor…": "Transcribing…",
+ "Sesli mesajı gönder": "Send voice message",
+ "Sohbetlerini okuyup arayabilir, \"X en son ne yazdı\", \"kim ne zaman şunu dedi\" gibi soruları cevaplayabilirim. Mesaj göndermemi istersen taslağı hazırlarım; sen onaylamadan hiçbir şey gitmez.": "I can read and search your chats and answer questions like \"what did X write last\" or \"who said this and when\". I never send messages, I only read."
 }
